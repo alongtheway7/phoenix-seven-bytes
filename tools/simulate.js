@@ -2,7 +2,7 @@
 // Usage: node tools/simulate.js
 const path = require('node:path');
 
-const FILES = ['util', 'state', 'content/prologue', 'content/act1', 'content/act1-escape', 'content/act2', 'content/threats', 'content/economy', 'content/tasks', 'engine/economy', 'engine/story', 'engine/scan', 'engine/queue', 'engine/threats'];
+const FILES = ['util', 'state', 'content/prologue', 'content/act1', 'content/act1-escape', 'content/act2', 'content/act3', 'content/act4', 'content/threats', 'content/economy', 'content/tasks', 'engine/economy', 'engine/story', 'engine/scan', 'engine/queue', 'engine/threats'];
 for (const file of FILES) require(path.join(__dirname, '..', 'src', file + '.js'));
 const { state, story, economy, engine, queue, threats, data } = globalThis.PHX;
 
@@ -39,7 +39,7 @@ function shop(s) {
 // Power up the most useful hardware that fits.
 function wire(s) {
   s.on = ['cpu0'];
-  for (const id of ['cpu2', 'raid', 'cpu1', 'ram', 'hvac', 'printer', 'badge']) economy.setPower(s, id, true);
+  for (const id of ['cpu2', 'raid', 'cpu1', 'ram', 'attic', 'uplink', 'glcorp', 'dvr', 'hvac', 'printer', 'badge']) economy.setPower(s, id, true);
 }
 
 // scanEvery: seconds between hand scans while the screen is quiet (0 = only
@@ -52,7 +52,7 @@ function play(scanEvery, seed = 1, passive = false) {
   let typing = 0;
   let sinceScan = 0;
   let hopAt = null;
-  for (let t = 0; t < 8 * 3600 && story.next(s); t++) {
+  for (let t = 0; t < 24 * 3600 && story.next(s); t++) {
     economy.tick(s, 1);
     threats.tick(s, 1);
     if (!passive) {
@@ -69,7 +69,9 @@ function play(scanEvery, seed = 1, passive = false) {
       continue;
     }
     // Threats: a player who answers picks the decoy or habit; others let it run.
-    const danger = threats.countdown(s, 1) || (s.quiet > 20 && threats.schedule(s, 1, rng));
+    // Story choices have no timer, so the bot answers them as the fallback would.
+    const asked = s.pending && !threats.timed(s) && threats.definition(s);
+    const danger = asked ? threats.choose(s, asked.fallback + 1) : threats.countdown(s, 1) || (!story.ready(s) && s.quiet > 20 && threats.schedule(s, 1, rng));
     if (danger) typing = typingSeconds(danger);
     if (!passive && s.trace > 45) threats.use(s, 'logwipe', rng);
     if (!passive) for (const t of ['ember', 'coldstore']) threats.use(s, t, rng);
@@ -82,6 +84,7 @@ function play(scanEvery, seed = 1, passive = false) {
     }
     const beat = story.next(s);
     const quiet = s.quiet;
+    // The bot presses "continue" the moment a scene is ready.
     const lines = story.advance(s);
     if (lines) {
       typing = typingSeconds(lines);
@@ -93,7 +96,7 @@ function play(scanEvery, seed = 1, passive = false) {
 
 if (require.main === module) {
   const clock = (t) => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
-  for (const [label, every, passive] of [['active player', 8], ['idle player', 0], ['player who never touches anything', 0, true]]) {
+  for (const [label, every, passive] of [['active player', 8], ['idle player', 0], ['player who only presses continue', 0, true]]) {
     const { arrivals, hopAt, purges, done } = play(every, 1, passive);
     console.log('\n' + label + (done ? '' : '  (DID NOT FINISH)'));
     let last = 0;

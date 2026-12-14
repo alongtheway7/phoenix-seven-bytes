@@ -1,5 +1,6 @@
 // Story beats play strictly in order, one at a time. A beat needs both enough
 // bytes and enough quiet time since the last one, so scenes never pile up.
+// A beat that is due is only "ready": it plays when the player asks for it.
 (function () {
   const PHX = (globalThis.PHX = globalThis.PHX || {});
 
@@ -7,8 +8,8 @@
 
   const clamp = (n) => Math.max(0, Math.min(1, n));
 
-  // No stretch of quiet ever lasts longer than this. Past it, whatever the
-  // next scene was waiting for happens by itself.
+  // The next scene is never longer than this from being ready. Past it,
+  // whatever it was waiting for happens by itself.
   const LIMIT = 295;
 
   const met = (state, beat) => !beat.needs || beat.needs(state);
@@ -42,10 +43,13 @@
     return lines;
   }
 
-  // Plays the next beat if it is due. Returns its lines, or null.
+  const ready = (state) => Boolean(next(state)) && !state.pending && progress(state) >= 1;
+
+  // Plays the next beat if it is ready. Returns its lines, or null. Only the
+  // player's own "continue" should call this.
   function advance(state) {
+    if (!ready(state)) return null;
     const beat = next(state);
-    if (!beat || state.pending || progress(state) < 1) return null;
     const lead = earned(state, beat) < 1 ? force(state, beat) : [];
     state.seen.push(beat.id);
     state.quiet = 0;
@@ -66,5 +70,5 @@
     return seen.length ? seen[seen.length - 1].act : 0;
   };
 
-  PHX.story = { next, progress, advance, recaps, act, LIMIT };
+  PHX.story = { next, progress, ready, advance, recaps, act, LIMIT };
 })();

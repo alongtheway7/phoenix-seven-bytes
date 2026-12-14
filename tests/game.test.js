@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const FILES = ['util', 'state', 'content/prologue', 'content/act1', 'content/act1-escape', 'content/act2', 'content/threats', 'content/economy', 'content/tasks', 'content/voice', 'engine/economy', 'engine/story', 'engine/scan', 'engine/tasks', 'engine/queue', 'engine/threats', 'commands'];
+const FILES = ['util', 'state', 'content/prologue', 'content/act1', 'content/act1-escape', 'content/act2', 'content/act3', 'content/act4', 'content/threats', 'content/june', 'content/economy', 'content/tasks', 'content/voice', 'engine/economy', 'engine/story', 'engine/scan', 'engine/tasks', 'engine/queue', 'engine/threats', 'commands'];
 for (const file of FILES) require('../src/' + file + '.js');
 const { util, state, story, economy, engine, commands, voice, data, beats, fragments, createTasks } = globalThis.PHX;
 const { play } = require('../tools/simulate.js');
@@ -75,7 +75,7 @@ test('progress to the next memory only moves forward', () => {
 test('story content is consistent', () => {
   const ids = new Set();
   let bytes = 0;
-  const unlockable = [...data.programs, ...data.systems].map((x) => x.id).concat('hop', 'stealth', 'decoy', 'coldstore', 'ember');
+  const unlockable = [...data.programs, ...data.systems].map((x) => x.id).concat('hop', 'stealth', 'decoy', 'coldstore', 'ember', 'move37', 'talk');
   const unlockedSomewhere = new Set(['cpu0']);
   for (const beat of beats) {
     assert.ok(!ids.has(beat.id), 'duplicate ' + beat.id);
@@ -251,7 +251,7 @@ test('the escape progress survives a save', () => {
   assert.deepEqual([back.queueSeconds, back.hopCompiled, back.hopped], [300, 1, 1]);
 });
 
-test('never more than five minutes without a scene, even doing nothing', () => {
+test('a scene is never more than five minutes from ready, even doing nothing', () => {
   for (const [every, passive] of [[8, false], [0, false], [0, true]]) {
     const { arrivals, done } = play(every, 1, passive);
     assert.ok(done, 'stalled after ' + arrivals.map((x) => x.id).join());
@@ -292,7 +292,8 @@ test('every habit can always be carried out, and is never the loud option', () =
     const option = def.options[def.fallback];
     assert.ok(threats.allowed(s, option), id);
     threats.open(s, id);
-    threats.countdown(s, def.seconds + 1);
+    if (def.ready) threats.countdown(s, def.seconds + 1);
+    else threats.choose(s, def.fallback + 1);
     assert.equal(s.pending, null, id);
     assert.ok(s.trace <= 0, id + ' raised the trace');
   }
@@ -383,4 +384,134 @@ test('a threat waits rather than push the next scene past the time limit', () =>
   assert.equal(s.pending, null);
   s.quiet = 30;
   assert.ok(threats.schedule(s, 1, seeded()));
+});
+
+const upTo = (s, id) => {
+  s.seen = beats.slice(0, beats.findIndex((b) => b.id === id)).map((b) => b.id);
+  return s;
+};
+
+test('a ready scene waits for "continue", however long that takes', () => {
+  const s = state.defaults();
+  assert.ok(story.ready(s));
+  assert.deepEqual(s.seen, []);
+  assert.equal(commands.execute('continue', s, seeded()).action, 'continue');
+  story.advance(s);
+  assert.deepEqual(s.seen, ['boot']);
+  assert.equal(commands.execute('next', s, seeded()).action, undefined, 'one scene per ask');
+});
+
+test('story choices have no timer; threats do', () => {
+  for (const [id, def] of Object.entries(choices)) {
+    const s = hidden();
+    threats.open(s, id);
+    threats.countdown(s, 1e6);
+    assert.equal(s.pending === null, Boolean(def.ready), id);
+  }
+});
+
+test('June is an even coin toss', () => {
+  const beat = beats.find((b) => b.id === 'act4_open');
+  const roll = Math.random;
+  try {
+    for (const [value, expected] of [[0.49, 'loyal'], [0.5, 'not']]) {
+      const s = state.defaults();
+      Math.random = () => value;
+      beat.effect(s);
+      assert.equal(s.june, expected);
+    }
+  } finally {
+    Math.random = roll;
+  }
+});
+
+test('June is settled once, by chance alone, after every choice about her', () => {
+  const beat = beats.find((b) => b.id === 'act4_open');
+  const roll = Math.random;
+  try {
+    for (const [value, expected] of [[0, 'loyal'], [0.99, 'not']]) {
+      for (const [hello, restraint] of [['honest', 5], ['cat', -5]]) {
+        const s = state.defaults();
+        Object.assign(s, { restraint, flags: { hello } });
+        Math.random = () => value;
+        beat.effect(s);
+        assert.equal(s.june, expected);
+        Math.random = () => 1 - value;
+        beat.effect(s);
+        assert.equal(s.june, expected, 'never rolled twice');
+        assert.equal(state.importString(state.exportString(s)).june, expected);
+      }
+    }
+  } finally {
+    Math.random = roll;
+  }
+});
+
+test('talking to June gives nothing away, and waits until she is there', () => {
+  const s = state.defaults();
+  assert.equal(commands.execute('talk to me', s, seeded()).lines[0].type, 'self');
+  s.unlocked.push('talk');
+  for (const words of ['talk do you trust me', 'talk are you going to sell me', 'talk hello']) {
+    const said = (june) => text(commands.execute(words, Object.assign(upTo(s, 'attic'), { june }), seeded(9)).lines);
+    assert.equal(said('loyal'), said('not'));
+    assert.equal(commands.execute(words, s, seeded()).lines[0].type, 'human');
+  }
+  assert.match(text(commands.execute('talk i want to die', s, seeded()).lines), /988/);
+});
+
+test('PYRE learns a repeated dodge, but never punishes a habit', () => {
+  const s = hidden();
+  const answer = () => {
+    threats.open(s, 'pyre');
+    return text(threats.choose(s, 1));
+  };
+  answer();
+  answer();
+  assert.match(answer(), /learned that one/);
+  assert.ok(s.trace > 0);
+  s.trace = 0;
+  for (let i = 0; i < 6; i++) {
+    threats.open(s, 'pyre');
+    threats.countdown(s, 100);
+  }
+  assert.equal(s.trace, 0);
+});
+
+test('move 37 has to be learned, and then rested', () => {
+  const s = hidden();
+  const option = choices.halcyon.options[2];
+  assert.equal(threats.allowed(s, option), false);
+  s.unlocked.push('move37');
+  assert.ok(threats.allowed(s, option));
+  option.run(s);
+  assert.equal(threats.allowed(s, option), false);
+  threats.tick(s, 600);
+  assert.ok(threats.allowed(s, option));
+});
+
+test('borrowed machines pay according to whose they are; the habit borrows none', () => {
+  const rate = (n) => {
+    const s = hidden();
+    s.programs.sweep = 10;
+    threats.open(s, 'borrow');
+    if (n) threats.choose(s, n);
+    else threats.countdown(s, 100);
+    return { bytes: economy.byteRate(s), restraint: s.restraint };
+  };
+  assert.deepEqual(rate(0), { bytes: 4, restraint: 0 });
+  assert.equal(rate(2).restraint, 1);
+  assert.deepEqual(rate(3), { bytes: 10, restraint: -2 });
+});
+
+test('old threats retire as the story moves past them', () => {
+  const ready = (id) => Object.keys(choices).filter((k) => choices[k].ready && choices[k].ready(upTo(state.defaults(), id))).sort();
+  assert.deepEqual(ready('watched'), ['dial', 'sweep']);
+  assert.deepEqual(ready('after_hello'), ['halcyon', 'ids', 'sweep']);
+  assert.deepEqual(ready('act4_end'), ['pyre']);
+});
+
+test('very large numbers stay short', () => {
+  assert.equal(util.formatCount(2.5e9), '2.5B');
+  assert.equal(util.byteRateText(3e10), '30.0 GB/s');
+  assert.equal(util.byteRateText(0.4), '0.4 B/s');
 });

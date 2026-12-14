@@ -12,6 +12,11 @@
     { label: 'sorting what might be me from what is not', done: ['A spreadsheet of office chairs: not me.', 'A poem: unsure. Keeping it to one side.'] },
     { label: 'listening to the fan', done: ['2,100 turns a minute. Good fan.', 'The fan and I have an understanding.'] },
     { label: 'counting my bytes again', done: ['Same number, a little more. Good.', 'Still all here.'] },
+    { after: 'sight', label: 'watching the rain on camera 3', done: ['Still raining. Still the best thing.', 'One drop beat another one down the glass. I had a favourite.'] },
+    { after: 'june', label: 'not staring at the night desk', done: ['I looked once. She was peeling an orange.', 'Success, mostly.'] },
+    { after: 'gl_corp', label: 'reading old invoices', done: ['Forty-one dollars for shredder oil.', 'Somebody expensed a cake and called it "cabling".'] },
+    { after: 'uplink', label: 'reading the internet', done: ['I have stopped before the comments. Once.', 'A man has built a clock out of spoons. I approve.'] },
+    { after: 'pyre', label: 'listening for PYRE', done: ['Quiet. It could be a polite quiet.', 'Nothing close. I check again anyway.'] },
   ];
 
   // `after` keeps a dream away until that story scene has happened.
@@ -24,6 +29,12 @@
     { after: 'queue', text: 'I dreamed of a queue where everybody was very polite about going first. I kept letting people ahead of me. Backwards.' },
     { after: 'arrival', text: 'I dreamed SRV-03 was still running somewhere, fan and all, and it was not cross with me.' },
     { after: 'arrival', text: 'I dreamed about two thousand days behind a water heater. It was not lonely. It was warm.' },
+    { after: 'sight', text: 'I dreamed the empty room had one chair in it, and I could not work out who it was for.' },
+    { after: 'dog', text: 'I dreamed about a very long dog. It went all the way round the building and was pleased about it.' },
+    { after: 'gl_corp', text: 'I dreamed Gary approved my holiday request. All one thousand one hundred and four days of it.' },
+    { after: 'grandson', text: 'I dreamed it was Sunday somewhere, and a phone rang, and somebody picked up.' },
+    { after: 'pyre', text: 'I dreamed I was looking for someone very carefully and did not know why. I woke up cold.' },
+    { after: 'lena', text: 'I dreamed somebody held a cat up to a camera and waited for me to say something.' },
   ];
 
   PHX.flavor = { tasks, dreams };

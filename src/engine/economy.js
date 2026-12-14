@@ -17,8 +17,10 @@
 
   function byteRate(state) {
     const base = PHX.data.programs.reduce((n, p) => n + owned(state, p.id) * p.rate * 2 ** tier(state, p.id), 0);
-    return running(state).reduce((n, s) => n * (s.byteMult || 1), base) * throttle(state);
+    return running(state).reduce((n, s) => n * (s.byteMult || 1), base) * borrowed(state).bytes * throttle(state);
   }
+
+  const borrowed = (state) => PHX.data.borrow[state.flags.borrow] || PHX.data.borrow.none;
 
   // Hiding and power cuts slow everything down.
   function throttle(state) {
@@ -35,7 +37,7 @@
     if (!state.scans) return 0; // nothing is awake before the first scan
     const on = running(state);
     const base = on.reduce((n, s) => n + (s.cycles || 0), 0);
-    return on.reduce((n, s) => n * (s.cycleMult || 1), base);
+    return on.reduce((n, s) => n * (s.cycleMult || 1), base) * borrowed(state).cycles;
   }
 
   const cost = (p, have) => Math.ceil(p.cost * GROWTH ** have);
@@ -113,8 +115,10 @@
   // Time with the page closed or asleep: slower, and capped.
   function offline(state, seconds) {
     const counted = Math.min(Math.max(0, seconds), OFFLINE_CAP);
-    const bytes = byteRate(state) * counted * OFFLINE_EFFICIENCY;
-    const cycles = cycleRate(state) * counted * OFFLINE_EFFICIENCY;
+    // dreamer makes time away count for more.
+    const efficiency = Math.min(0.9, OFFLINE_EFFICIENCY + 0.04 * owned(state, 'dreamer'));
+    const bytes = byteRate(state) * counted * efficiency;
+    const cycles = cycleRate(state) * counted * efficiency;
     state.bytes += bytes;
     state.cycles += cycles;
     return { seconds: counted, bytes, cycles };

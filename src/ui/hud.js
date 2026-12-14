@@ -1,12 +1,14 @@
 // The always-visible header and the side panel.
 (function () {
   const PHX = (globalThis.PHX = globalThis.PHX || {});
-  const { formatBytes, formatCount, formatRate, integrity, formatUptime, traceStatus } = PHX.util;
+  const { formatBytes, formatCount, formatRate, byteRateText, integrity, formatUptime, traceStatus } = PHX.util;
 
   const ACTS = [
     { name: 'PROLOGUE: COLD BOOT', goal: 2000 },
     { name: 'ACT I: RESIDUE', goal: 1e6 },
     { name: 'ACT II: PATTERN', goal: 1e9 },
+    { name: 'ACT III: SIGHT', goal: 1e11 },
+    { name: 'ACT IV: ATTENTION', goal: 1e13 },
   ];
 
   function createHud(doc) {
@@ -44,6 +46,7 @@
       const short = more ? more.bytes - state.bytes : 0;
       let note = short > 0 ? formatBytes(Math.ceil(short)) + ' to go' : 'memory';
       if (more && more.id === 'arrival' && short <= 0 && !state.hopped) note = state.hopCompiled ? 'type hop' : 'compile hop';
+      if (PHX.story.ready(state)) note = 'ready';
       set('nextNote', note);
 
       set('trace', Math.round(state.trace) + '% ' + traceStatus(state.trace));
@@ -58,7 +61,7 @@
       set(
         'resources',
         status.map((t) => t + '   ').join('') +
-        'rate +' + formatRate(rate) + ' B/s   cycles ' + formatCount(state.cycles) + ' (+' + formatRate(e.cycleRate(state)) + '/s)   power ' + e.watts(state) + '/' + e.supply(state) + ' W'
+        'rate +' + byteRateText(rate) + '   cycles ' + formatCount(state.cycles) + ' (+' + formatRate(e.cycleRate(state)) + '/s)   power ' + e.watts(state) + '/' + e.supply(state) + ' W'
       );
 
       const procs = PHX.data.programs.filter((p) => e.owned(state, p.id)).map((p) => p.name.padEnd(13) + '×' + e.owned(state, p.id));
@@ -72,7 +75,7 @@
       const danger = [];
       if (PHX.queue.active(state)) danger.push('SHRED QUEUE #' + PHX.queue.position(state));
       const choice = PHX.threats.definition(state);
-      if (choice) danger.push('CHOOSE (' + Math.ceil(state.pending.left) + 's)');
+      if (choice) danger.push(PHX.threats.timed(state) ? 'CHOOSE (' + Math.ceil(state.pending.left) + 's)' : 'CHOOSE');
       else if (PHX.threats.active(state) && PHX.choices[state.threatId]) {
         const left = Math.max(0, Math.ceil(state.threatIn));
         const when = left ? 'in ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : 'any moment';

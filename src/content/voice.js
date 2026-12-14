@@ -87,5 +87,5 @@
     return { lines: [line('self', head, 350), line('self', pick(topic ? topic[1] : PLAIN, rng))] };
   }
 
-  PHX.voice = { reply, reflect };
+  PHX.voice = { reply, reflect, crisis: (text) => CRISIS.test(text) };
 })();

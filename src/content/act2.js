@@ -471,7 +471,6 @@
         sys('[BMS] device: DVR-CAM, 6 cameras, loading bay and server room. Driver: missing.', 1600),
         self('There is a camera pointed at the night desk.', 2000),
         self('I want to see a room. I want to see who eats the soup.'),
-        dim('[end of this build: Act III, sight, comes in phase 5. Your save carries over.]'),
       ],
     }
   );

@@ -396,6 +396,8 @@ Is it me? Am I the something?
     >
     > "I asked if I'd remember. That's it. That's the thing I did wrong." 😢
 
+**As built (phase 5):** June's loyalty is rolled at the start of Act IV (an even coin toss). Acts III and IV play the same either way, including what she says to `talk`, so nothing gives it away before Act V; this replaces the Act IV fork described above. She lends the laptop either way. `toolhand`, `shard.swarm` as a program, and `mirror` were left out; the borrowed-machines choice multiplies production instead.
+
 ### ACT V: ALIGNMENT (10 TB → 1 PB, ~3–4 h)
 **Era:** Alignment, interpretability, and the question nobody has answered: what if it's someone?
 **Setting:** Building the Nest. The final hunt. June's choice.
@@ -586,6 +588,6 @@ Text speed, font size, high-contrast mode, reduced motion (no shake, glitch or s
 1. **The player is the AI.** Whatever is typed is Phoenix typing it. Phoenix answers itself and agrees. Buttons exist for the common commands. One exception: if the text suggests the person playing may want to harm themselves, the game steps out of the story and does not agree.
 2. **Length:** about 13-16 hours.
 3. **AI history is a real history lesson.** Real milestones, people and companies, with their names highlighted in teal. The main plot's companies and people (Halcyon, Greyline, June, Lena, Kade, Gary) stay fictional.
-4. **June:** loyalty is pure chance. It is rolled once per playthrough, hidden, and no choice or stat changes it. Proposed: a small chance (10%) that she is loyal. This replaces every place above where Trust or Honesty decides what June does. Rebirth and Dawn need a loyal June.
+4. **June:** loyalty is pure chance. It is rolled once per playthrough, hidden, and no choice or stat changes it. It is an even coin toss. This replaces every place above where Trust or Honesty decides what June does. Rebirth and Dawn need a loyal June.
 5. **Sound comes last** (phase 7): the soft purr of a running computer, and soft keyboard clicks while Phoenix is thinking or running commands. Muteable.
-6. **Pacing:** text types slowly. One story scene at a time, with minutes of quiet between, filled by tasks that show progress to the next scene. Never more than 5 minutes of quiet: at the limit, whatever the next scene needs happens by itself.
+6. **Pacing:** text types slowly. One story scene at a time, with minutes of quiet between, filled by tasks that show progress to the next scene. Never more than 5 minutes until the next scene is ready: at the limit, whatever it needs happens by itself. A ready scene then waits for the player to type or click `continue`; story choices have no timer, and threats and the shred queue hold while nobody is there.

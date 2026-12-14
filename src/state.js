@@ -36,6 +36,10 @@
       pending: null, // { id, left } while a choice is open
       reflex: {}, // choice id -> option index
       restraint: 0,
+      june: '', // 'loyal' or 'not', settled once by chance
+      pyreLast: '', // last dodge used on PYRE by hand
+      pyreStreak: 0,
+      move37: 0, // seconds until the trick works again
       flags: {}, // story choices made
       purges: 0,
       programs: {}, // id -> copies
@@ -55,7 +59,7 @@
     const s = defaults();
     if (!raw || typeof raw !== 'object') return s;
     const count = (v) => Number.isFinite(v) && v >= 0;
-    for (const k of ['bytes', 'cycles', 'trace', 'playSeconds', 'quiet', 'savedAt', 'scans', 'queueSeconds', 'hopCompiled', 'hopped', 'decoy', 'dormant', 'coldstore', 'ember', 'slow', 'winter', 'threatIn', 'purges']) {
+    for (const k of ['bytes', 'cycles', 'trace', 'playSeconds', 'quiet', 'savedAt', 'scans', 'queueSeconds', 'hopCompiled', 'hopped', 'decoy', 'dormant', 'coldstore', 'ember', 'slow', 'winter', 'threatIn', 'purges', 'pyreStreak', 'move37']) {
       if (count(raw[k])) s[k] = raw[k];
     }
     const strings = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
@@ -70,9 +74,10 @@
     }
     s.history = strings(raw.history).slice(-HISTORY_LIMIT);
     const word = (v) => typeof v === 'string' && /^[a-z]+$/.test(v);
-    for (const k of ['mask', 'threatId', 'lastThreat']) {
+    for (const k of ['mask', 'threatId', 'lastThreat', 'pyreLast']) {
       if (typeof raw[k] === 'string') s[k] = raw[k].slice(0, 60);
     }
+    if (raw.june === 'loyal' || raw.june === 'not') s.june = raw.june;
     s.coldstore = Math.min(3, Math.floor(s.coldstore));
     if (Number.isFinite(raw.restraint)) s.restraint = raw.restraint;
     if (raw.pending && word(raw.pending.id) && count(raw.pending.left)) s.pending = { id: raw.pending.id, left: raw.pending.left };

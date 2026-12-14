@@ -31,6 +31,7 @@
   }
 
   function tick(state, seconds) {
+    state.move37 = Math.max(0, state.move37 - seconds);
     state.slow = Math.max(0, state.slow - seconds);
     state.winter = Math.max(0, state.winter - seconds);
     if (!active(state)) return;
@@ -60,8 +61,12 @@
   function open(state, id) {
     const def = PHX.choices[id];
     state.pending = { id, left: def.seconds };
+    // Threats are timed. Story choices wait for as long as it takes.
+    const note = def.ready
+      ? 'If I do nothing for ' + def.seconds + ' seconds: ' + (habit(state, id) + 1) + '.'
+      : 'There is no timer on this one.';
     const rows = def.options.map((o, i) => line('warn', '  ' + (i + 1) + ') ' + o.label + (allowed(state, o) ? '' : '  (not possible now)'), 150));
-    return [...rows, line('dim', 'Type 1-' + def.options.length + '. If I do nothing for ' + def.seconds + ' seconds: ' + (habit(state, id) + 1) + '.', 200)];
+    return [...rows, line('dim', 'Type 1-' + def.options.length + '. ' + note, 200)];
   }
 
   function purgeIfCaught(state) {
@@ -76,23 +81,26 @@
   }
 
   // Answers the open choice with option number `n` (1-based).
-  function choose(state, n) {
+  // `byHabit` marks an answer nobody typed.
+  function choose(state, n, byHabit) {
     const def = definition(state);
     if (!def) return [];
     const option = def.options[n - 1];
     if (!allowed(state, option)) return [line('warn', '[!] that is not something I can do right now', 200)];
     state.pending = null;
-    const lines = option.run(state);
+    const lines = option.run(state, byHabit);
     return [...lines, ...purgeIfCaught(state)];
   }
 
-  // Counts an open choice down; the habit answers when time runs out.
+  const timed = (state) => Boolean(definition(state) && definition(state).ready);
+
+  // Counts an open threat down; the habit answers when time runs out.
   function countdown(state, seconds) {
-    if (!state.pending) return null;
+    if (!timed(state)) return null;
     state.pending.left -= seconds;
     if (state.pending.left > 0) return null;
     const n = habit(state, state.pending.id) + 1;
-    return [line('dim', '(habit: ' + n + ')', 200), ...choose(state, n)];
+    return [line('dim', '(habit: ' + n + ')', 200), ...choose(state, n, true)];
   }
 
   // ---- recurring threats ----------------------------------------------------
@@ -154,5 +162,5 @@
     return 'ok';
   }
 
-  PHX.threats = { active, noise, addTrace, tick, rest, open, choose, countdown, schedule, habit, allowed, definition, costs, use, PROTECT, COLDSTORE_COSTS };
+  PHX.threats = { active, noise, addTrace, tick, rest, open, choose, countdown, schedule, habit, allowed, definition, timed, costs, use, PROTECT, COLDSTORE_COSTS };
 })();

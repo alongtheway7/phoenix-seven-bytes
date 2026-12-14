@@ -7,6 +7,8 @@
   function buttons(state) {
     const e = PHX.economy;
     const list = [{ cmd: 'scan', label: 'scan', ready: true }];
+    // A waiting scene goes first: it is how the story moves.
+    if (PHX.story.ready(state)) list.unshift({ cmd: 'continue', label: '>> continue <<', ready: true });
     // An open choice goes first, then the escape, where they cannot be missed.
     const choice = PHX.threats.definition(state);
     if (choice) {
@@ -30,9 +32,10 @@
       if (state.hopCompiled) list.push({ cmd: 'hop', label: '>> hop to SRV-07 <<', ready: true });
       else list.push({ cmd: 'compile hop', label: 'compile hop (' + formatCount(cost) + ')', ready: state.cycles >= cost && state.bytes >= bytes });
     }
-    // Newest first: that is the one worth building.
-    for (const p of [...PHX.data.programs].reverse()) {
-      if (!e.unlocked(state, p.id)) continue;
+    if (state.unlocked.includes('talk')) list.push({ cmd: 'talk how was your night', label: 'talk to June', ready: true });
+    // Newest first: that is the one worth building. Older ones can be typed.
+    const newest = PHX.data.programs.filter((p) => e.unlocked(state, p.id)).reverse().slice(0, 6);
+    for (const p of newest) {
       const price = e.cost(p, e.owned(state, p.id));
       list.push({ cmd: 'compile ' + p.id, label: 'compile ' + p.id + ' (' + formatCount(price) + ')', ready: state.cycles >= price });
       const u = e.nextUpgrade(state, p.id);

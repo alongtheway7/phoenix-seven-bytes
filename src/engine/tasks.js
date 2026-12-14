@@ -7,8 +7,8 @@
     let task = null;
     let last = -1;
 
-    function start() {
-      const all = PHX.flavor.tasks;
+    function start(state) {
+      const all = PHX.flavor.tasks.filter((t) => !t.after || state.seen.includes(t.after));
       let i = Math.floor(rng() * all.length);
       if (i === last) i = (i + 1) % all.length;
       last = i;
@@ -28,7 +28,7 @@
     // would not make sense (nothing scanned yet, or no story left).
     function tick(state, seconds) {
       if (!state.scans || !PHX.story.next(state)) return null;
-      if (!task) start();
+      if (!task) start(state);
       task.age += seconds;
       const pct = percent(state);
       const tail = ' ' + bar(pct) + ' next memory ' + pct + '%';

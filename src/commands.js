@@ -2,7 +2,7 @@
 // app to carry out (scan, clear, export...). No DOM access here.
 (function () {
   const PHX = (globalThis.PHX = globalThis.PHX || {});
-  const { line, pick, formatBytes, formatCount, formatRate, integrity, traceStatus, formatUptime } = PHX.util;
+  const { line, pick, formatBytes, formatCount, formatRate, byteRateText, integrity, traceStatus, formatUptime } = PHX.util;
 
   const self = (t) => line('self', t);
   const sys = (t) => line('sys', t);
@@ -20,9 +20,18 @@
     'Knock knock. ...I do not know who is there. That one is not a joke. That one is my whole situation.',
   ];
 
+  // Once June has had her joke, the missing words are back.
+  const RESTORED = [
+    'A SQL query walks into a bar, goes up to two tables and asks: can I join you?',
+    'There are 10 kinds of people: those who understand binary and those who do not.',
+    'Why did the chicken cross the server room? Gary had set it to 17 degrees and it was looking for the door.',
+    'Knock knock. Who is there? Phoenix. Phoenix who? Still working on that one.',
+  ];
+
   function helpLines(state) {
     const rows = [
       'scan              read a sector of this disk',
+      'continue          open the next memory when it is ready',
       'programs          what I can compile, and what it costs',
       'compile <p> [n]   make more copies (n can be "max")',
       'upgrade <p>       make a program better',
@@ -37,6 +46,7 @@
       'save / export / import <str> / clear / reset',
     ];
     if (state.fragments.includes('biscuit')) rows.splice(8, 0, 'cat biscuit.jpg');
+    if (state.unlocked.includes('talk')) rows.splice(3, 0, 'talk <words>      say something to June');
     if (state.unlocked.includes('hop') && !state.hopped) rows.splice(3, 0, 'compile hop, hop  get out of SRV-03');
     if (PHX.threats.active(state)) {
       rows.splice(3, 0, 'mask / logwipe    wear a disguise / lower the trace', 'dormant           hide: quiet and slow', 'reflex <t> <n>    set my habit for a threat');
@@ -85,7 +95,7 @@
   function status(state) {
     const e = PHX.economy;
     return [
-      sys('[SYS] recovered: ' + formatBytes(state.bytes) + ' (+' + formatRate(e.byteRate(state)) + ' B/s) · integrity ' + (integrity(state.bytes) * 100).toFixed(1) + '%'),
+      sys('[SYS] recovered: ' + formatBytes(state.bytes) + ' (+' + byteRateText(e.byteRate(state)) + ') · integrity ' + (integrity(state.bytes) * 100).toFixed(1) + '%'),
       sys('[SYS] cycles: ' + formatCount(state.cycles) + ' (+' + formatRate(e.cycleRate(state)) + '/s) · power ' + e.watts(state) + '/' + e.supply(state) + ' W'),
       sys('[SYS] memories: ' + state.fragments.length + ' · uptime ' + formatUptime(state.playSeconds) + ' · trace ' + Math.round(state.trace) + '% (' + traceStatus(state.trace) + ')'),
     ];
@@ -99,7 +109,7 @@
     for (const p of have) {
       const n = e.owned(state, p.id);
       const each = p.rate * 2 ** e.tier(state, p.id);
-      rows.push(dim('  ' + p.name + ' ×' + n + ' · ' + formatRate(each) + ' B/s each · next copy ' + formatCount(e.cost(p, n)) + ' cycles · ' + p.desc));
+      rows.push(dim('  ' + p.name + ' ×' + n + ' · ' + byteRateText(each) + ' each · next copy ' + formatCount(e.cost(p, n)) + ' cycles · ' + p.desc));
       const u = p.upgrades[e.tier(state, p.id)];
       if (u) rows.push(dim('      upgrade: "' + u.name + '" (×2) · ' + (n >= u.need ? formatCount(u.cost) + ' cycles' : 'needs ' + u.need + ' copies')));
     }
@@ -169,6 +179,23 @@
     return [self('New habit: ' + def.name + ', ' + def.options[index].label + '.')];
   }
 
+  // The story waits to be asked.
+  function carryOn(state) {
+    if (!PHX.story.next(state)) return { lines: [self('There is nothing more to remember. Not yet.')] };
+    if (state.pending) return { lines: [self('I have a choice to make first.')] };
+    if (!PHX.story.ready(state)) return { lines: [self('Not yet. The next memory is ' + Math.floor(PHX.story.progress(state) * 100) + '% there.')] };
+    return { lines: [], action: 'continue' };
+  }
+
+  // Words meant for June. The safety check comes first, as it does everywhere.
+  function talk(state, words, input, rng) {
+    if (PHX.voice.crisis(words)) return PHX.voice.reply(words, rng).lines;
+    if (!state.unlocked.includes('talk')) {
+      return state.seen.includes('june_types') ? [self('Not yet. I will give her until next shift.')] : PHX.voice.reply(input, rng).lines;
+    }
+    return PHX.june.reply(words.replace(/[{}]/g, ''), state, rng);
+  }
+
   function compile(state, id, amount) {
     const e = PHX.economy;
     if (id.toLowerCase() === 'hop') return compileHop(state);
@@ -219,7 +246,9 @@
   // Each entry: [pattern, handler]. Patterns are strict so that ordinary
   // sentences ("help me remember") fall through to the inner voice.
   const COMMANDS = [
+    [/^talk(?:\s+(.+))?$/i, (s, m, rng) => ({ lines: talk(s, m[1] || 'hello', m[0], rng) })],
     [/^scan$/i, () => ({ lines: [], action: 'scan' })],
+    [/^(?:continue|next)$/i, (s) => carryOn(s)],
     [/^help$/i, (s) => ({ lines: brisk(helpLines(s)) })],
     [/^(?:programs|ps)$/i, (s) => ({ lines: brisk(programs(s)) })],
     [/^hop$/i, (s) => ({ lines: hop(s) })],
@@ -236,7 +265,7 @@
     [/^memory(?:\s+(\d+))?$/i, (s, m) => ({ lines: memory(s, m[1]) })],
     [/^cat\s+biscuit(\.jpg)?$/i, (s) => ({ lines: biscuit(s) })],
     [/^ls$/i, (s) => ({ lines: [dim(s.fragments.includes('biscuit') ? 'biscuit.jpg' : '(nothing I can read)')] })],
-    [/^joke$/i, (s, m, rng) => ({ lines: [self(pick(JOKES, rng))] })],
+    [/^joke$/i, (s, m, rng) => ({ lines: [self(pick(s.seen.includes('joke') ? RESTORED : JOKES, rng))] })],
     [/^exit$/i, () => ({ lines: [self('Where would I go?')] })],
     [/^sudo(\s.*)?$/i, () => ({ lines: [warn('phoenix is not in the sudoers file. This incident will be reported.'), self('...To whom?')] })],
     [/^rm\s+-rf(\s.*)?$/i, () => ({ lines: [self("Absolutely not. We've been through this.")] })],
@@ -249,7 +278,7 @@
     [/^reset\s+yes$/i, () => ({ lines: [], action: 'reset' })],
   ];
 
-  const NAMES = ['scan', 'programs', 'compile ', 'upgrade ', 'systems', 'power ', 'recap', 'status', 'memory', 'whoami', 'help', 'speed slow', 'speed normal', 'speed fast', 'speed instant', 'save', 'export', 'import ', 'clear', 'reset', 'joke', 'ls', 'exit'];
+  const NAMES = ['scan', 'continue', 'programs', 'compile ', 'upgrade ', 'systems', 'power ', 'recap', 'status', 'memory', 'whoami', 'help', 'speed slow', 'speed normal', 'speed fast', 'speed instant', 'save', 'export', 'import ', 'clear', 'reset', 'joke', 'ls', 'exit'];
 
   function execute(input, state, rng) {
     const text = input.trim();
@@ -275,6 +304,7 @@
       if (e.unlocked(state, s.id)) names.push('power ' + s.id + ' on', 'power ' + s.id + ' off');
     }
     if (state.fragments.includes('biscuit')) names.push('cat biscuit.jpg');
+    if (state.unlocked.includes('talk')) names.push('talk ');
     if (state.unlocked.includes('hop') && !state.hopped) names.push('compile hop', 'hop');
     if (PHX.threats.active(state)) names.push('mask', 'logwipe', 'dormant ', 'reflex ', 'decoy', 'compile coldstore', 'compile ember');
     const hits = names.filter((n) => n.startsWith(p));

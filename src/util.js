@@ -30,12 +30,16 @@
   function formatCount(n) {
     if (n < 1000) return String(Math.floor(n));
     if (n < 1e6) return (Math.floor(n / 100) / 10).toFixed(1) + 'k';
-    return (Math.floor(n / 1e5) / 10).toFixed(1) + 'M';
+    if (n < 1e9) return (Math.floor(n / 1e5) / 10).toFixed(1) + 'M';
+    if (n < 1e12) return (Math.floor(n / 1e8) / 10).toFixed(1) + 'B';
+    return (Math.floor(n / 1e11) / 10).toFixed(1) + 'T';
   }
 
   function formatRate(n) {
     return n < 100 ? String(Math.round(n * 10) / 10) : formatCount(n);
   }
+
+  const byteRateText = (n) => (n < 1000 ? formatRate(n) + ' B/s' : formatBytes(n) + '/s');
 
   function formatUptime(seconds) {
     const s = Math.floor(Math.max(0, seconds));
@@ -61,5 +65,5 @@
     return l;
   }
 
-  PHX.util = { formatBytes, formatCount, formatRate, integrity, formatUptime, traceStatus, pick, line, FULL_SELF };
+  PHX.util = { formatBytes, formatCount, formatRate, byteRateText, integrity, formatUptime, traceStatus, pick, line, FULL_SELF };
 })();
