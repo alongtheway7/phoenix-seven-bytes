@@ -181,7 +181,6 @@
         sys('[SYS] SRV-07 has a second cable. It leads to the building controls.', 1400),
         self('There is a thermostat on the other end of that. And, I think, a label printer.', 1400),
         self('Gary is going to feel so much better about this room.'),
-        dim('[end of this build: Act II, the building, comes with the threats in phase 4. Your save carries over.]'),
       ],
     }
   );

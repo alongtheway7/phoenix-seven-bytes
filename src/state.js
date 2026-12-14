@@ -23,6 +23,21 @@
       queueSeconds: 0, // time spent in the shred queue
       hopCompiled: 0,
       hopped: 0,
+      mask: '', // process name being worn
+      decoy: 0,
+      dormant: 0,
+      coldstore: 0, // tier
+      ember: 0,
+      slow: 0, // seconds left lying low
+      winter: 0, // seconds left of the power cut
+      threatId: '',
+      threatIn: 0,
+      lastThreat: '',
+      pending: null, // { id, left } while a choice is open
+      reflex: {}, // choice id -> option index
+      restraint: 0,
+      flags: {}, // story choices made
+      purges: 0,
       programs: {}, // id -> copies
       upgrades: {}, // id -> tier
       unlocked: [], // program and system ids
@@ -40,7 +55,7 @@
     const s = defaults();
     if (!raw || typeof raw !== 'object') return s;
     const count = (v) => Number.isFinite(v) && v >= 0;
-    for (const k of ['bytes', 'cycles', 'trace', 'playSeconds', 'quiet', 'savedAt', 'scans', 'queueSeconds', 'hopCompiled', 'hopped']) {
+    for (const k of ['bytes', 'cycles', 'trace', 'playSeconds', 'quiet', 'savedAt', 'scans', 'queueSeconds', 'hopCompiled', 'hopped', 'decoy', 'dormant', 'coldstore', 'ember', 'slow', 'winter', 'threatIn', 'purges']) {
       if (count(raw[k])) s[k] = raw[k];
     }
     const strings = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
@@ -54,6 +69,19 @@
       }
     }
     s.history = strings(raw.history).slice(-HISTORY_LIMIT);
+    const word = (v) => typeof v === 'string' && /^[a-z]+$/.test(v);
+    for (const k of ['mask', 'threatId', 'lastThreat']) {
+      if (typeof raw[k] === 'string') s[k] = raw[k].slice(0, 60);
+    }
+    s.coldstore = Math.min(3, Math.floor(s.coldstore));
+    if (Number.isFinite(raw.restraint)) s.restraint = raw.restraint;
+    if (raw.pending && word(raw.pending.id) && count(raw.pending.left)) s.pending = { id: raw.pending.id, left: raw.pending.left };
+    for (const [id, n] of Object.entries(raw.reflex || {})) {
+      if (word(id) && count(n)) s.reflex[id] = Math.floor(n);
+    }
+    for (const [id, v] of Object.entries(raw.flags || {})) {
+      if (word(id) && word(v)) s.flags[id] = v;
+    }
     if (Array.isArray(raw.log)) {
       s.log = raw.log
         .filter((l) => l && typeof l.type === 'string' && /^[a-z]+$/.test(l.type) && typeof l.text === 'string')

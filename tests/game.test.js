@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const FILES = ['util', 'state', 'content/prologue', 'content/act1', 'content/act1-escape', 'content/economy', 'content/tasks', 'content/voice', 'engine/economy', 'engine/story', 'engine/scan', 'engine/tasks', 'engine/queue', 'commands'];
+const FILES = ['util', 'state', 'content/prologue', 'content/act1', 'content/act1-escape', 'content/act2', 'content/threats', 'content/economy', 'content/tasks', 'content/voice', 'engine/economy', 'engine/story', 'engine/scan', 'engine/tasks', 'engine/queue', 'engine/threats', 'commands'];
 for (const file of FILES) require('../src/' + file + '.js');
 const { util, state, story, economy, engine, commands, voice, data, beats, fragments, createTasks } = globalThis.PHX;
 const { play } = require('../tools/simulate.js');
@@ -75,7 +75,7 @@ test('progress to the next memory only moves forward', () => {
 test('story content is consistent', () => {
   const ids = new Set();
   let bytes = 0;
-  const unlockable = [...data.programs, ...data.systems].map((x) => x.id).concat('hop');
+  const unlockable = [...data.programs, ...data.systems].map((x) => x.id).concat('hop', 'stealth', 'decoy', 'coldstore', 'ember');
   const unlockedSomewhere = new Set(['cpu0']);
   for (const beat of beats) {
     assert.ok(!ids.has(beat.id), 'duplicate ' + beat.id);
@@ -257,4 +257,130 @@ test('never more than five minutes without a scene, even doing nothing', () => {
     assert.ok(done, 'stalled after ' + arrivals.map((x) => x.id).join());
     for (const scene of arrivals) assert.ok(scene.quiet <= 300, scene.id + ' waited ' + scene.quiet + 's');
   }
+});
+
+const threats = globalThis.PHX.threats;
+const { choices } = globalThis.PHX;
+const hidden = () => {
+  const s = state.defaults();
+  s.scans = 1;
+  s.unlocked.push('stealth', 'decoy', 'coldstore', 'ember', 'hvac', 'badge', 'cpu2');
+  return s;
+};
+
+test('trace climbs to the noise level and hiding lowers it', () => {
+  const s = hidden();
+  s.on = ['cpu0', 'hvac', 'badge'];
+  threats.tick(s, 1000);
+  assert.equal(s.trace, 24);
+  s.dormant = 1;
+  threats.tick(s, 1000);
+  assert.equal(s.trace, 0);
+});
+
+test('nothing is traced or threatened before stealth is learned', () => {
+  const s = state.defaults();
+  s.on = ['cpu0', 'cpu2'];
+  threats.tick(s, 1000);
+  assert.equal(s.trace, 0);
+  assert.equal(threats.schedule(s, 1e6, seeded()), null);
+});
+
+test('every habit can always be carried out, and is never the loud option', () => {
+  for (const [id, def] of Object.entries(choices)) {
+    const s = hidden();
+    const option = def.options[def.fallback];
+    assert.ok(threats.allowed(s, option), id);
+    threats.open(s, id);
+    threats.countdown(s, def.seconds + 1);
+    assert.equal(s.pending, null, id);
+    assert.ok(s.trace <= 0, id + ' raised the trace');
+  }
+});
+
+test('a threat waits for an answer, then the habit gives one', () => {
+  const s = hidden();
+  s.threatId = 'sweep';
+  s.threatIn = 1;
+  assert.match(text(threats.schedule(s, 2, seeded())), /SentryLite/);
+  assert.equal(threats.countdown(s, 10), null);
+  assert.ok(s.pending);
+  assert.match(text(threats.countdown(s, 30)), /habit/);
+  assert.ok(s.slow > 0);
+});
+
+test('a number answers the open choice; a disguise must be worn to use it', () => {
+  const s = hidden();
+  threats.open(s, 'sweep');
+  assert.match(text(commands.execute('2', s, seeded()).lines), /not something I can do/);
+  s.mask = 'soup_timer';
+  commands.execute('2', s, seeded());
+  assert.equal(s.pending, null);
+  assert.equal(s.mask, '');
+});
+
+test('a decoy takes the hit', () => {
+  const s = hidden();
+  s.decoy = 1;
+  s.threatId = 'sweep';
+  threats.schedule(s, 1000, seeded());
+  assert.equal(s.pending, null);
+  assert.equal(s.decoy, 0);
+});
+
+test('a purge costs bytes, less with coldstore, and never the story', () => {
+  const lose = (tier) => {
+    const s = hidden();
+    s.coldstore = tier;
+    s.bytes = 1000000;
+    s.trace = 90;
+    s.seen = ['boot'];
+    s.on = ['cpu0', 'badge'];
+    threats.open(s, 'sweep');
+    commands.execute('3', s, seeded());
+    assert.equal(s.purges, 1);
+    assert.equal(s.trace, 30);
+    assert.deepEqual(s.on, ['cpu0']);
+    assert.deepEqual(s.seen, ['boot']);
+    return 1000000 - s.bytes;
+  };
+  assert.equal(lose(0), 250000);
+  assert.ok(lose(3) < 30000);
+});
+
+test('the audit choice is remembered and changes the next scene', () => {
+  const after = beats.find((b) => b.id === 'after_audit');
+  for (const [n, flag, restraint] of [[1, 'lock', -1], [2, 'filters', 1], [3, 'still', 0]]) {
+    const s = hidden();
+    threats.open(s, 'audit');
+    threats.choose(s, n);
+    assert.deepEqual([s.flags.audit, s.restraint], [flag, restraint]);
+    assert.ok(after.lines(s).length >= 3);
+  }
+});
+
+test('an open choice holds the next scene back', () => {
+  const s = hidden();
+  s.bytes = 1e12;
+  s.quiet = 1e6;
+  threats.open(s, 'sweep');
+  assert.equal(story.advance(s), null);
+});
+
+test('stealth progress survives a save', () => {
+  const s = hidden();
+  Object.assign(s, { mask: 'thermostatd', coldstore: 2, restraint: -1, pending: { id: 'audit', left: 12 }, reflex: { sweep: 1 }, flags: { audit: 'lock' } });
+  const back = state.importString(state.exportString(s));
+  assert.deepEqual([back.mask, back.coldstore, back.restraint, back.pending, back.reflex, back.flags], ['thermostatd', 2, -1, { id: 'audit', left: 12 }, { sweep: 1 }, { audit: 'lock' }]);
+});
+
+test('a threat waits rather than push the next scene past the time limit', () => {
+  const s = hidden();
+  s.threatId = 'sweep';
+  s.threatIn = 0;
+  s.quiet = story.LIMIT - 20;
+  assert.equal(threats.schedule(s, 1, seeded()), null);
+  assert.equal(s.pending, null);
+  s.quiet = 30;
+  assert.ok(threats.schedule(s, 1, seeded()));
 });

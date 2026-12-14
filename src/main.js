@@ -46,12 +46,16 @@
   function refresh() {
     hud(state);
     prompt.renderChips(state);
+    updateBusy();
   }
 
   function updateBusy() {
     const busy = scanTimer !== null || log.isBusy();
     document.body.classList.toggle('busy', busy);
-    $('hint').textContent = scanTimer !== null ? 'reading sector…' : busy ? 'thinking… (Enter on an empty line to hurry)' : '';
+    let hint = scanTimer !== null ? 'reading sector…' : busy ? 'thinking… (Enter on an empty line to hurry)' : '';
+    // Phones have no side panel, so an open choice is announced here too.
+    if (state.pending && !busy) hint = 'choose a number: ' + Math.ceil(state.pending.left) + 's';
+    $('hint').textContent = hint;
   }
 
   function say(lines) {
@@ -61,6 +65,7 @@
   }
 
   function dream(seconds) {
+    PHX.threats.rest(state);
     const got = PHX.economy.offline(state, seconds);
     if (got.bytes < 1 && got.cycles < 1) return;
     say([
@@ -78,6 +83,7 @@
       dream(seconds);
     } else {
       PHX.economy.tick(state, seconds);
+      PHX.threats.tick(state, seconds);
       // The story only moves while someone is there to read it.
       if (!document.hidden) {
         state.playSeconds += seconds;
@@ -95,8 +101,14 @@
             say(beat);
             persist();
           } else if (scanTimer === null && !log.isBusy()) {
-            const task = tasks.tick(state, seconds);
-            if (task) log.status(task.text, task.finished);
+            // Countdowns only run once everything has been typed out.
+            let danger = PHX.threats.countdown(state, seconds);
+            if (!danger && state.quiet > 20) danger = PHX.threats.schedule(state, seconds, rng);
+            if (danger) say(danger);
+            else if (!state.pending) {
+              const task = tasks.tick(state, seconds);
+              if (task) log.status(task.text, task.finished);
+            }
           }
         }
       }

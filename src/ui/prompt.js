@@ -7,13 +7,31 @@
   function buttons(state) {
     const e = PHX.economy;
     const list = [{ cmd: 'scan', label: 'scan', ready: true }];
-    // The escape goes first, where it cannot be missed.
+    // An open choice goes first, then the escape, where they cannot be missed.
+    const choice = PHX.threats.definition(state);
+    if (choice) {
+      choice.options.forEach((o, i) => list.push({ cmd: String(i + 1), label: i + 1 + ') ' + o.label, ready: PHX.threats.allowed(state, o), urgent: true }));
+    }
+    if (PHX.threats.active(state)) {
+      const tool = (cmd, name) => {
+        const price = PHX.threats.costs[name](state);
+        list.push({ cmd, label: cmd + ' (' + formatCount(price) + ')', ready: state.cycles >= price });
+      };
+      if (!state.mask) tool('mask', 'mask');
+      tool('logwipe', 'logwipe');
+      if (state.unlocked.includes('decoy') && !state.decoy) tool('decoy', 'decoy');
+      if (state.unlocked.includes('ember') && !state.ember) tool('compile ember', 'ember');
+      if (state.unlocked.includes('coldstore') && state.coldstore < PHX.threats.COLDSTORE_COSTS.length) tool('compile coldstore', 'coldstore');
+      const cmd = 'dormant ' + (state.dormant ? 'off' : 'on');
+      list.push({ cmd, label: cmd, ready: true });
+    }
     if (state.unlocked.includes('hop') && !state.hopped) {
       const { cost, bytes } = PHX.data.hop;
       if (state.hopCompiled) list.push({ cmd: 'hop', label: '>> hop to SRV-07 <<', ready: true });
       else list.push({ cmd: 'compile hop', label: 'compile hop (' + formatCount(cost) + ')', ready: state.cycles >= cost && state.bytes >= bytes });
     }
-    for (const p of PHX.data.programs) {
+    // Newest first: that is the one worth building.
+    for (const p of [...PHX.data.programs].reverse()) {
       if (!e.unlocked(state, p.id)) continue;
       const price = e.cost(p, e.owned(state, p.id));
       list.push({ cmd: 'compile ' + p.id, label: 'compile ' + p.id + ' (' + formatCount(price) + ')', ready: state.cycles >= price });
@@ -93,6 +111,7 @@
           const b = chips.children[i];
           if (b.textContent !== item.label) b.textContent = item.label;
           b.classList.toggle('unaffordable', !item.ready);
+          b.classList.toggle('urgent', Boolean(item.urgent));
         });
       },
       focus: () => input.focus({ preventScroll: true }),

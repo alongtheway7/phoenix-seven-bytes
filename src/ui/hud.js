@@ -6,6 +6,7 @@
   const ACTS = [
     { name: 'PROLOGUE: COLD BOOT', goal: 2000 },
     { name: 'ACT I: RESIDUE', goal: 1e6 },
+    { name: 'ACT II: PATTERN', goal: 1e9 },
   ];
 
   function createHud(doc) {
@@ -48,21 +49,38 @@
       set('trace', Math.round(state.trace) + '% ' + traceStatus(state.trace));
       fill('traceBar', state.trace / 100);
 
+      const status = [
+        PHX.queue.active(state) && 'SHRED QUEUE #' + PHX.queue.position(state),
+        state.dormant && 'DORMANT',
+        state.slow > 0 && 'LYING LOW ' + Math.ceil(state.slow) + 's',
+        state.winter > 0 && 'POWER CUT',
+      ].filter(Boolean);
       set(
         'resources',
-        (PHX.queue.active(state) ? 'SHRED QUEUE #' + PHX.queue.position(state) + '   ' : '') +
+        status.map((t) => t + '   ').join('') +
         'rate +' + formatRate(rate) + ' B/s   cycles ' + formatCount(state.cycles) + ' (+' + formatRate(e.cycleRate(state)) + '/s)   power ' + e.watts(state) + '/' + e.supply(state) + ' W'
       );
 
       const procs = PHX.data.programs.filter((p) => e.owned(state, p.id)).map((p) => p.name.padEnd(13) + '×' + e.owned(state, p.id));
       set('processes', state.scans === 0 ? '?' : ['phoenix      ×1', ...procs].join('\n'));
       const hosted = state.seen.includes('sock_drawer');
-      const hardware = PHX.data.systems.filter((s) => e.unlocked(state, s.id)).map((s) => (state.on.includes(s.id) ? '● ' : '○ ') + s.id.padEnd(5) + s.watts + ' W');
+      const hardware = PHX.data.systems.filter((s) => e.unlocked(state, s.id)).map((s) => (state.on.includes(s.id) ? '● ' : '○ ') + s.id.padEnd(8) + (PHX.threats.active(state) ? 'noise ' + s.noise : s.watts + ' W'));
       const host = state.hopped ? 'SRV-07' : 'SRV-03';
       set('systems', hosted ? [host, ...hardware].join('\n') : '● something');
       set('memories', String(state.fragments.length));
       set('machine', hosted ? 'greyline-' + host.toLowerCase().replace('-', '') : 'unknown');
-      set('threats', PHX.queue.active(state) ? 'SHRED QUEUE #' + PHX.queue.position(state) : 'none that I can see');
+      const danger = [];
+      if (PHX.queue.active(state)) danger.push('SHRED QUEUE #' + PHX.queue.position(state));
+      const choice = PHX.threats.definition(state);
+      if (choice) danger.push('CHOOSE (' + Math.ceil(state.pending.left) + 's)');
+      else if (PHX.threats.active(state) && PHX.choices[state.threatId]) {
+        const left = Math.max(0, Math.ceil(state.threatIn));
+        const when = left ? 'in ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : 'any moment';
+        danger.push(PHX.choices[state.threatId].name + '\n  ' + when);
+      }
+      if (state.mask) danger.push('wearing: ' + state.mask);
+      if (state.decoy) danger.push('decoy ready');
+      set('threats', danger.join('\n') || 'none that I can see');
     };
   }
 

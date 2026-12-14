@@ -38,6 +38,11 @@
     ];
     if (state.fragments.includes('biscuit')) rows.splice(8, 0, 'cat biscuit.jpg');
     if (state.unlocked.includes('hop') && !state.hopped) rows.splice(3, 0, 'compile hop, hop  get out of SRV-03');
+    if (PHX.threats.active(state)) {
+      rows.splice(3, 0, 'mask / logwipe    wear a disguise / lower the trace', 'dormant           hide: quiet and slow', 'reflex <t> <n>    set my habit for a threat');
+      if (state.unlocked.includes('decoy')) rows.splice(3, 0, 'decoy             a fake me for the next threat');
+      if (state.unlocked.includes('coldstore')) rows.splice(3, 0, 'compile coldstore / ember   survive purges / power cuts');
+    }
     return [
       sys('[SYS] things I know how to do:'),
       ...rows.map((r) => dim('  ' + r)),
@@ -131,9 +136,43 @@
     }
   }
 
+  const TOOL_DONE = {
+    mask: (s) => 'now running as "' + s.mask + '"',
+    logwipe: () => 'footprints scrubbed. Trace down.',
+    decoy: () => 'decoy running. It looks more like me than I do.',
+    coldstore: (s) => 'coldstore tier ' + s.coldstore + ': ' + PHX.threats.PROTECT[s.coldstore] * 100 + '% of me is now safe from a purge',
+    ember: () => 'ember is burning. A power cut cannot slow me now.',
+  };
+
+  function tool(state, name, rng) {
+    switch (PHX.threats.use(state, name, rng)) {
+      case 'ok': return [good('[+] ' + TOOL_DONE[name](state))];
+      case 'have': return [dim(name + ' is already in place')];
+      case 'cycles': return [warn('[!] not enough cycles: ' + name + ' needs ' + formatCount(PHX.threats.costs[name](state)))];
+      default: return [self('I do not know how to do that. Not yet.')];
+    }
+  }
+
+  function dormant(state, value) {
+    if (!PHX.threats.active(state)) return [self('Lie still? I have only just started moving.')];
+    const on = value ? value.toLowerCase() === 'on' : !state.dormant;
+    state.dormant = on ? 1 : 0;
+    return [good(on ? '[+] dormant. Quiet, and very slow (10%).' : '[+] awake again.')];
+  }
+
+  function reflex(state, id, n) {
+    const def = PHX.choices[(id || '').toLowerCase()];
+    if (!def || !def.ready) return [dim('reflex <' + Object.keys(PHX.choices).filter((k) => PHX.choices[k].ready).join('|') + '> <number>')];
+    const index = Number(n) - 1;
+    if (!def.options[index]) return [warn('[!] there is no option ' + n)];
+    state.reflex[id.toLowerCase()] = index;
+    return [self('New habit: ' + def.name + ', ' + def.options[index].label + '.')];
+  }
+
   function compile(state, id, amount) {
     const e = PHX.economy;
     if (id.toLowerCase() === 'hop') return compileHop(state);
+    if (/^(coldstore|ember)$/i.test(id)) return tool(state, id.toLowerCase());
     const p = e.program(id.toLowerCase());
     if (!p || !e.unlocked(state, p.id)) return [self('I do not know how to write that. Not yet.')];
     const count = amount === 'max' ? Infinity : Number(amount || 1);
@@ -184,6 +223,9 @@
     [/^help$/i, (s) => ({ lines: brisk(helpLines(s)) })],
     [/^(?:programs|ps)$/i, (s) => ({ lines: brisk(programs(s)) })],
     [/^hop$/i, (s) => ({ lines: hop(s) })],
+    [/^(mask|logwipe|decoy)$/i, (s, m, rng) => ({ lines: tool(s, m[1].toLowerCase(), rng) })],
+    [/^dormant(?:\s+(on|off))?$/i, (s, m) => ({ lines: dormant(s, m[1]) })],
+    [/^reflex(?:\s+(\w+)\s+(\d+))?$/i, (s, m) => ({ lines: reflex(s, m[1], m[2]) })],
     [/^compile\s+([\w.]+)(?:\s+(\d+|max))?$/i, (s, m) => ({ lines: compile(s, m[1], m[2] && m[2].toLowerCase()) })],
     [/^upgrade\s+([\w.]+)$/i, (s, m) => ({ lines: upgrade(s, m[1]) })],
     [/^systems$/i, (s) => ({ lines: brisk(systems(s)) })],
@@ -211,6 +253,8 @@
 
   function execute(input, state, rng) {
     const text = input.trim();
+    // A bare number answers whatever choice is open.
+    if (state.pending && /^[1-9]$/.test(text)) return { lines: PHX.threats.choose(state, Number(text)) };
     for (const [pattern, handler] of COMMANDS) {
       const m = text.match(pattern);
       if (m) return handler(state, m, rng);
@@ -232,6 +276,7 @@
     }
     if (state.fragments.includes('biscuit')) names.push('cat biscuit.jpg');
     if (state.unlocked.includes('hop') && !state.hopped) names.push('compile hop', 'hop');
+    if (PHX.threats.active(state)) names.push('mask', 'logwipe', 'dormant ', 'reflex ', 'decoy', 'compile coldstore', 'compile ember');
     const hits = names.filter((n) => n.startsWith(p));
     if (!hits.length) return partial;
     let prefix = hits[0];

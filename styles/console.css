@@ -98,10 +98,10 @@ body::after {
 .panel { border-left: 1px solid var(--rule); padding: 12px 14px; overflow-y: auto; font-size: 13px; }
 .panel h2 { font-size: 12px; margin: 0 0 4px; color: var(--sys); letter-spacing: 0.1em; }
 .panel h2.threat { color: var(--threat); }
-.panel pre { font: inherit; margin: 0 0 16px; color: var(--dim); white-space: pre-wrap; }
+.panel pre { font: inherit; margin: 0 0 16px; color: var(--dim); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .prompt { border-top: 1px solid var(--rule); padding: 8px 14px 10px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; max-height: 7.5em; overflow-y: auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; max-height: 9.5em; overflow-y: auto; }
 .chips button {
   font: inherit;
   font-size: 13px;
@@ -113,6 +113,7 @@ body::after {
   cursor: pointer;
 }
 .chips button:hover, .chips button:focus-visible { border-color: var(--sys); }
+.chips button.urgent { color: var(--threat); border-color: var(--threat); }
 .chips button[data-cmd="compile hop"], .chips button[data-cmd="hop"] { color: var(--warn); border-color: var(--warn); }
 .busy .chips button[data-cmd="scan"], .chips button.unaffordable { opacity: 0.45; }
 

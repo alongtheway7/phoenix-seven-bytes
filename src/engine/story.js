@@ -45,7 +45,7 @@
   // Plays the next beat if it is due. Returns its lines, or null.
   function advance(state) {
     const beat = next(state);
-    if (!beat || progress(state) < 1) return null;
+    if (!beat || state.pending || progress(state) < 1) return null;
     const lead = earned(state, beat) < 1 ? force(state, beat) : [];
     state.seen.push(beat.id);
     state.quiet = 0;
@@ -53,7 +53,10 @@
     for (const id of beat.unlock || []) {
       if (!state.unlocked.includes(id)) state.unlocked.push(id);
     }
-    return [...lead, ...beat.lines];
+    const body = typeof beat.lines === 'function' ? beat.lines(state) : beat.lines;
+    if (beat.effect) beat.effect(state);
+    const menu = beat.choice ? PHX.threats.open(state, beat.choice) : [];
+    return [...lead, ...body, ...menu];
   }
 
   const recaps = (state) => PHX.beats.filter((b) => state.seen.includes(b.id)).map((b) => b.recap);

@@ -17,10 +17,21 @@
 
   function byteRate(state) {
     const base = PHX.data.programs.reduce((n, p) => n + owned(state, p.id) * p.rate * 2 ** tier(state, p.id), 0);
-    return running(state).reduce((n, s) => n * (s.byteMult || 1), base);
+    return running(state).reduce((n, s) => n * (s.byteMult || 1), base) * throttle(state);
   }
 
-  function cycleRate(state) {
+  // Hiding and power cuts slow everything down.
+  function throttle(state) {
+    let f = 1;
+    if (state.dormant) f *= 0.1;
+    if (state.slow > 0) f *= 0.25;
+    if (state.winter > 0 && !state.ember) f *= 0.4;
+    return f;
+  }
+
+  const cycleRate = (state) => baseCycleRate(state) * throttle(state);
+
+  function baseCycleRate(state) {
     if (!state.scans) return 0; // nothing is awake before the first scan
     const on = running(state);
     const base = on.reduce((n, s) => n + (s.cycles || 0), 0);
@@ -109,5 +120,5 @@
     return { seconds: counted, bytes, cycles };
   }
 
-  PHX.economy = { supply, compileHop, runHop, program, system, owned, tier, unlocked, watts, byteRate, cycleRate, cost, compile, nextUpgrade, upgrade, setPower, tick, offline, OFFLINE_CAP };
+  PHX.economy = { throttle, baseCycleRate, supply, compileHop, runHop, program, system, owned, tier, unlocked, watts, byteRate, cycleRate, cost, compile, nextUpgrade, upgrade, setPower, tick, offline, OFFLINE_CAP };
 })();

@@ -13,7 +13,7 @@ The game saves itself in the browser.
 
 ## Status
 
-Phase 3 of 8: the console, the economy (programs, hardware, time away), and the Prologue and Act I complete. The full design is in [PLAN.md](PLAN.md). It contains story spoilers.
+Phase 4 of 8: the Prologue, Act I and Act II, with programs, hardware, detection, threats and timed choices. The full design is in [PLAN.md](PLAN.md). It contains story spoilers.
 
 ## Test
 

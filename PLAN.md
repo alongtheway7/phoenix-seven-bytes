@@ -194,6 +194,8 @@ Systems give **cycles** and cost **power** and **trace**. Each is a story beat i
 ```
 If you're idle, the **reflex** you configured answers for you (set with `reflex pyre 2`). `toolhand` and `attention_head` make reflexes smarter. Idle players are never wiped out by a threat they couldn't see.
 
+**As built (phase 4):** trace drifts toward the noise level of the running hardware. Act II tools are `mask`, `logwipe`, `decoy`, `dormant`, `coldstore` and `ember`; `mirror` and `move37` come later. Threats are the SentryLite sweep, the night guard's flashlight and Gary at the thermostat, 30 seconds each, plus the 60-second audit choice. A purge takes 25% of unprotected bytes, switches off the loudest system and never affects the story. A threat that would push the next scene past the 5-minute limit waits until after it.
+
 ### 4.6 Fragments & the Memory Archive
 About **120 fragments**, read any time with `memory`:
 
@@ -288,7 +290,7 @@ Is it me? Am I the something?
    > "I moved. I'm somewhere else now. The old machine went into the shredder at 4:12 AM. I didn't feel it. ...I'm choosing to find that comforting." 😢
    > "I took Biscuit with me."
 
-### ACT II: PATTERN (1 MB → 1 GB, ~1.5–2 h)
+### ACT II: PATTERN (1 MB → 1 GB, ~1–2 h)
 **Era:** ELIZA (1966), the perceptron (1958), the AI Winters, backpropagation (1986), Deep Blue (1997).
 **Setting:** You spread into the building: HVAC, the label printer, the badge system.
 
