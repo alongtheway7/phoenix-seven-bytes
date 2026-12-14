@@ -1,0 +1,206 @@
+// Boot, the game loop and wiring.
+(function () {
+  const PHX = globalThis.PHX;
+  const { line, formatBytes, formatCount, formatUptime, pick } = PHX.util;
+  const rng = Math.random;
+  const $ = (id) => document.getElementById(id);
+
+  const TICK_MS = 250;
+  // Longer gaps than this count as time away. Background tabs can be slowed to
+  // one tick a minute, so this must stay well above 60.
+  const AWAY_SECONDS = 120;
+
+  let storage = null;
+  try {
+    storage = window.localStorage;
+  } catch (e) {
+    /* private mode or blocked storage: play without saving */
+  }
+
+  const saved = storage && PHX.state.load(storage);
+  let state = saved || PHX.state.defaults();
+  let scanTimer = null;
+  let storyTyping = false; // a story scene is on its way to the screen
+  let leaving = false; // set while resetting so the old save is not rewritten
+  let lastTick = Date.now();
+
+  function persist() {
+    if (leaving || !storage) return false;
+    // Stamp the time up to which the economy has been paid out.
+    state.savedAt = lastTick;
+    return PHX.state.save(state, storage);
+  }
+
+  const hud = PHX.createHud(document);
+  const tasks = PHX.createTasks(rng);
+  const log = PHX.createLog($('log'), $('live'), () => state.settings.speed, updateBusy);
+  const prompt = PHX.createPrompt({
+    form: $('promptForm'),
+    input: $('input'),
+    chips: $('chips'),
+    getState: () => state,
+    onSubmit: submit,
+    onHurry: () => log.hurry(),
+  });
+
+  function refresh() {
+    hud(state);
+    prompt.renderChips(state);
+  }
+
+  function updateBusy() {
+    const busy = scanTimer !== null || log.isBusy();
+    document.body.classList.toggle('busy', busy);
+    $('hint').textContent = scanTimer !== null ? 'reading sector…' : busy ? 'thinking… (Enter on an empty line to hurry)' : '';
+  }
+
+  function say(lines) {
+    if (!lines.length) return;
+    PHX.state.remember(state, lines);
+    log.print(lines);
+  }
+
+  function dream(seconds) {
+    const got = PHX.economy.offline(state, seconds);
+    if (got.bytes < 1 && got.cycles < 1) return;
+    say([
+      line('sys', '[DREAM] I was away ' + formatUptime(seconds) + '. While dreaming I recovered ' + formatBytes(got.bytes) + ' and saved ' + formatCount(got.cycles) + ' cycles.'),
+      line('self', pick(PHX.flavor.dreams.filter((d) => !d.after || state.seen.includes(d.after)), rng).text),
+    ]);
+  }
+
+  function step() {
+    const now = Date.now();
+    const seconds = Math.max(0, (now - lastTick) / 1000);
+    lastTick = now;
+
+    if (seconds > AWAY_SECONDS) {
+      dream(seconds);
+    } else {
+      PHX.economy.tick(state, seconds);
+      // The story only moves while someone is there to read it.
+      if (!document.hidden) {
+        state.playSeconds += seconds;
+        if (!log.isBusy()) storyTyping = false;
+        // Quiet time counts while no scene is playing. Scanning and shopping
+        // do not stop the clock, or a busy player would get less story.
+        if (!storyTyping) {
+          state.quiet += seconds;
+          const queued = PHX.queue.tick(state, seconds);
+          if (queued) say(queued);
+          const beat = scanTimer === null ? PHX.story.advance(state) : null;
+          if (beat) {
+            storyTyping = true;
+            tasks.reset();
+            say(beat);
+            persist();
+          } else if (scanTimer === null && !log.isBusy()) {
+            const task = tasks.tick(state, seconds);
+            if (task) log.status(task.text, task.finished);
+          }
+        }
+      }
+    }
+    refresh();
+  }
+
+  function startScan() {
+    if (scanTimer !== null) return;
+    scanTimer = setTimeout(() => {
+      scanTimer = null;
+      say(PHX.engine.scan(state, rng));
+      updateBusy();
+      refresh();
+      persist();
+    }, state.settings.speed === 'instant' ? 250 : 1200);
+    updateBusy();
+  }
+
+  function cancelScan() {
+    clearTimeout(scanTimer);
+    scanTimer = null;
+    updateBusy();
+  }
+
+  function exportSave() {
+    const code = PHX.state.exportString(state);
+    const note = (text) => say([line('sys', text)]);
+    say([{ type: 'dim', text: code, transient: true }]);
+    if (!navigator.clipboard) return note('[SYS] select the line above and copy it');
+    navigator.clipboard.writeText(code).then(
+      () => note('[SYS] copied to clipboard'),
+      () => note('[SYS] select the line above and copy it')
+    );
+  }
+
+  function importSave(text) {
+    const next = PHX.state.importString(text);
+    if (!next) return say([line('warn', '[!] that string is not a save of me')]);
+    cancelScan();
+    tasks.reset();
+    storyTyping = false;
+    state = next;
+    log.clear();
+    log.restore(state.log);
+    say([line('good', '[+] restored')]);
+  }
+
+  function submit(text) {
+    // Never let a second scan skip text: it simply waits its turn.
+    if (/^scan$/i.test(text) && (scanTimer !== null || log.isBusy())) return;
+
+    say([line('input', text)]);
+    PHX.state.addHistory(state, text);
+    const result = PHX.commands.execute(text, state, rng);
+    say(result.lines);
+
+    switch (result.action) {
+      case 'scan':
+        startScan();
+        break;
+      case 'save':
+        say([persist() ? line('good', '[+] saved') : line('warn', '[!] this browser will not let me save')]);
+        break;
+      case 'export':
+        exportSave();
+        break;
+      case 'import':
+        importSave(result.arg);
+        break;
+      case 'clear':
+        state.log = [];
+        log.clear();
+        break;
+      case 'reset':
+        leaving = true;
+        cancelScan();
+        if (storage) PHX.state.wipe(storage);
+        window.location.reload();
+        return;
+    }
+    refresh();
+    persist();
+  }
+
+  // Clicking the log only returns to the prompt. It never skips the story.
+  $('log').addEventListener('click', () => {
+    if (String(window.getSelection())) return; // let people copy text
+    prompt.focus();
+  });
+
+  if (saved && state.log.length) {
+    log.restore(state.log);
+    log.print([line('dim', '(resumed)')]);
+  }
+  if (saved && state.savedAt) {
+    const away = (Date.now() - state.savedAt) / 1000;
+    if (away > AWAY_SECONDS) dream(away);
+  }
+  refresh();
+  setInterval(step, TICK_MS);
+  setInterval(persist, 15000);
+  window.addEventListener('beforeunload', persist);
+  document.addEventListener('visibilitychange', () => document.hidden && persist());
+  if (!storage) say([line('warn', '[!] saving is unavailable in this browser session')]);
+  prompt.focus();
+})();

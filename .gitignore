@@ -1,0 +1,9 @@
+# secrets and local config
+.env*
+.dev.vars*
+local.properties
+*.pem
+*.key
+*.keystore
+.wrangler/
+node_modules/

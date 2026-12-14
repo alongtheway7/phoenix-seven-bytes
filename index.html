@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PHOENIX: Seven Bytes</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles/console.css">
+</head>
+<body>
+  <main class="console">
+    <header class="hud" aria-label="Recovery status">
+      <div class="title">
+        <span>PHOENIX v0.0.1-recovered</span>
+        <span id="act"></span>
+        <span id="uptime"></span>
+      </div>
+      <div class="meter">
+        <span class="label">BYTES</span>
+        <span class="value good" id="bytes"></span>
+        <div class="bar good" role="progressbar" aria-label="Act progress" aria-valuemin="0" aria-valuemax="100"><i id="actBar"></i></div>
+        <span class="after" id="goal"></span>
+      </div>
+      <div class="meter">
+        <span class="label">SELF</span>
+        <span class="value ember" id="integrity"></span>
+        <div class="bar ember" role="progressbar" aria-label="Self integrity" aria-valuemin="0" aria-valuemax="100"><i id="integrityBar"></i></div>
+        <span class="after">integrity</span>
+      </div>
+      <div class="meter">
+        <span class="label">NEXT</span>
+        <span class="value sys" id="next"></span>
+        <div class="bar sys" role="progressbar" aria-label="Progress to the next memory" aria-valuemin="0" aria-valuemax="100"><i id="nextBar"></i></div>
+        <span class="after" id="nextNote">memory</span>
+      </div>
+      <div class="meter">
+        <span class="label">TRACE</span>
+        <span class="value warn" id="trace"></span>
+        <div class="bar warn" role="progressbar" aria-label="Trace level" aria-valuemin="0" aria-valuemax="100"><i id="traceBar"></i></div>
+        <span class="after">detection</span>
+      </div>
+      <div class="resources" id="resources"></div>
+    </header>
+
+    <div class="body">
+      <section id="log" class="log" aria-label="Console output"></section>
+      <aside class="panel" aria-label="Processes and systems">
+        <h2>PROCESSES</h2>
+        <pre id="processes"></pre>
+        <h2>SYSTEMS</h2>
+        <pre id="systems"></pre>
+        <h2>MEMORIES</h2>
+        <pre id="memories"></pre>
+        <h2 class="threat">THREATS</h2>
+        <pre id="threats"></pre>
+      </aside>
+    </div>
+
+    <footer class="prompt">
+      <div class="chips" id="chips"></div>
+      <form id="promptForm" autocomplete="off">
+        <label for="input">phoenix@<span id="machine">unknown</span>:~$</label>
+        <input id="input" type="text" maxlength="4000" spellcheck="false" autocapitalize="off" autocorrect="off">
+      </form>
+      <div class="hint" id="hint"></div>
+    </footer>
+  </main>
+  <div id="live" class="sr-only" aria-live="polite"></div>
+  <noscript>This console needs JavaScript to run.</noscript>
+
+  <script src="src/util.js"></script>
+  <script src="src/state.js"></script>
+  <script src="src/content/prologue.js"></script>
+  <script src="src/content/act1.js"></script>
+  <script src="src/content/act1-escape.js"></script>
+  <script src="src/content/economy.js"></script>
+  <script src="src/content/tasks.js"></script>
+  <script src="src/content/voice.js"></script>
+  <script src="src/engine/economy.js"></script>
+  <script src="src/engine/story.js"></script>
+  <script src="src/engine/scan.js"></script>
+  <script src="src/engine/tasks.js"></script>
+  <script src="src/engine/queue.js"></script>
+  <script src="src/commands.js"></script>
+  <script src="src/ui/log.js"></script>
+  <script src="src/ui/hud.js"></script>
+  <script src="src/ui/prompt.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
