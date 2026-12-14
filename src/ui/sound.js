@@ -4,7 +4,7 @@
   const PHX = (globalThis.PHX = globalThis.PHX || {});
 
   // Loud enough for laptop and phone speakers, which lose anything very low.
-  const FAN = 0.16;
+  const FAN = 0.07; // a background, well under the thinking
   const BLIP = 0.11;
   const SEEK = 0.5;
   const SPACING = 0.07; // seconds between blips, at least

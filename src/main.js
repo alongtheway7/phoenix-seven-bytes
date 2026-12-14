@@ -395,10 +395,22 @@
     if (document.hidden) persist();
     sound.sync();
   });
-  // The tab icon is a cursor, blinking.
+  // The tab icon is a cursor, blinking. Both frames are drawn ahead as PNGs:
+  // the tab flashes white if it has to render an SVG at each change.
   const icon = document.querySelector('link[rel="icon"]');
-  const frames = [1, 0].map((on) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#000"/>' + (on ? '<rect x="17" y="12" width="20" height="40" fill="#e6e6e6"/>' : '') + '</svg>'));
+  const frames = [true, false].map((lit) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 32;
+    const draw = canvas.getContext('2d');
+    draw.fillStyle = '#000';
+    draw.fillRect(0, 0, 32, 32);
+    draw.fillStyle = '#e6e6e6';
+    if (lit) draw.fillRect(14, 6, 4, 20);
+    return canvas.toDataURL('image/png');
+  });
   let frame = 0;
+  icon.type = 'image/png';
+  icon.href = frames[frame];
   setInterval(() => (icon.href = frames[(frame = 1 - frame)]), 550);
   if (!storage) say([line('warn', '[!] saving is unavailable in this browser session')]);
   prompt.focus();
