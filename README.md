@@ -8,7 +8,7 @@ An idle story game played in a console. You are an AI that was deleted. Seven by
 
 Open `index.html` in a browser. There is nothing to install.
 
-A new game starts dark: a blinking cursor for five minutes while the machine comes up (Escape skips). The **format** button at the bottom erases everything, permanently.
+A new game starts dark: a blinking cursor for a few seconds while the machine comes up (Escape skips). The **format** button at the bottom erases everything, permanently.
 
 Type `scan`, or press the button. The other buttons are folded into **build**, **power**, **hide** and **look**. Anything else you type is Phoenix thinking out loud.
 When a memory is ready, type `remember` to see it. The story never moves on without you, and nothing runs while the page is hidden or closed.

@@ -33,8 +33,6 @@
       const who = named ? 'phoenix' : 'unknown';
       set('name', (named ? 'PHOENIX' : 'unknown') + ' v0.0.1-recovered');
       set('who', who);
-      const title = named ? 'PHOENIX: Seven Bytes' : 'Seven Bytes';
-      if (doc.title !== title) doc.title = title;
       set('act', act.name);
 
       set('uptime', 'uptime ' + formatUptime(state.playSeconds));

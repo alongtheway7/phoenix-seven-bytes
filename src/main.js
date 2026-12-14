@@ -14,7 +14,7 @@
   // With no key, click or mouse movement for this long, nothing new happens.
   const ABSENT_SECONDS = 300;
   // A new machine sits at a blinking cursor this long before the rest wakes.
-  const BOOT_SECONDS = 300;
+  const BOOT_SECONDS = 10;
   const WAKE_MS = 3500;
   // A format takes this long for each chapter reached.
   const FORMAT_SECONDS = 60;
@@ -395,23 +395,15 @@
     if (document.hidden) persist();
     sound.sync();
   });
-  // The tab icon is a cursor, blinking. Both frames are drawn ahead as PNGs:
-  // the tab flashes white if it has to render an SVG at each change.
-  const icon = document.querySelector('link[rel="icon"]');
-  const frames = [true, false].map((lit) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 32;
-    const draw = canvas.getContext('2d');
-    draw.fillStyle = '#000';
-    draw.fillRect(0, 0, 32, 32);
-    draw.fillStyle = '#e6e6e6';
-    if (lit) draw.fillRect(14, 6, 4, 20);
-    return canvas.toDataURL('image/png');
-  });
-  let frame = 0;
-  icon.type = 'image/png';
-  icon.href = frames[frame];
-  setInterval(() => (icon.href = frames[(frame = 1 - frame)]), 550);
+  // A cursor blinks after the tab's title. It is text, not the icon, because a
+  // tab flashes when its icon is swapped. The name waits to be discovered.
+  let lit = false;
+  const blink = () => {
+    lit = !lit;
+    document.title = (state.seen.includes('phoenix') ? 'PHOENIX: Seven Bytes' : 'Seven Bytes') + (lit ? ' |' : '');
+  };
+  blink();
+  setInterval(blink, 550);
   if (!storage) say([line('warn', '[!] saving is unavailable in this browser session')]);
   prompt.focus();
 })();
