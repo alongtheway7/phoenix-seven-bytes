@@ -9,6 +9,7 @@
     { name: 'ACT II: PATTERN', goal: 1e9 },
     { name: 'ACT III: SIGHT', goal: 1e11 },
     { name: 'ACT IV: ATTENTION', goal: 1e13 },
+    { name: 'ACT V: ALIGNMENT', goal: 1e15 },
   ];
 
   function createHud(doc) {
@@ -40,7 +41,7 @@
 
       const more = PHX.story.next(state);
       const progress = more ? PHX.story.progress(state) : 1;
-      set('next', more ? Math.floor(progress * 100) + '%' : 'no more yet');
+      set('next', more ? Math.floor(progress * 100) + '%' : 'the end');
       fill('nextBar', progress);
       // Say what the next scene is waiting on, when it is waiting on bytes.
       const short = more ? more.bytes - state.bytes : 0;
@@ -73,6 +74,7 @@
       set('memories', String(state.fragments.length));
       set('machine', hosted ? 'greyline-' + host.toLowerCase().replace('-', '') : 'unknown');
       const danger = [];
+      if (state.flags.finale === 'on') danger.push('PYRE IS CLOSE\n  trace 100 ends it');
       if (PHX.queue.active(state)) danger.push('SHRED QUEUE #' + PHX.queue.position(state));
       const choice = PHX.threats.definition(state);
       if (choice) danger.push(PHX.threats.timed(state) ? 'CHOOSE (' + Math.ceil(state.pending.left) + 's)' : 'CHOOSE');

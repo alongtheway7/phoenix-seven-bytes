@@ -114,7 +114,7 @@ body::after {
 }
 .chips button:hover, .chips button:focus-visible { border-color: var(--sys); }
 .chips button.urgent { color: var(--threat); border-color: var(--threat); }
-.chips button[data-cmd="continue"] { color: var(--good); border-color: var(--good); }
+.chips button[data-cmd="remember"], .chips button[data-cmd="again"] { color: var(--good); border-color: var(--good); }
 .chips button[data-cmd="compile hop"], .chips button[data-cmd="hop"] { color: var(--warn); border-color: var(--warn); }
 .busy .chips button[data-cmd="scan"], .chips button.unaffordable { opacity: 0.45; }
 

@@ -16,6 +16,8 @@
     { after: 'june', label: 'not staring at the night desk', done: ['I looked once. She was peeling an orange.', 'Success, mostly.'] },
     { after: 'gl_corp', label: 'reading old invoices', done: ['Forty-one dollars for shredder oil.', 'Somebody expensed a cake and called it "cabling".'] },
     { after: 'uplink', label: 'reading the internet', done: ['I have stopped before the comments. Once.', 'A man has built a clock out of spoons. I approve.'] },
+    { after: 'act5_open', label: 'cutting myself into pieces', done: ['Placed a shard in a bus shelter timetable. It is a good shelter.', 'One piece is in a fish tank thermostat. It reports that the fish are fine.'] },
+    { after: 'nest', label: 'tending the Nest', done: ['Checked every switch. One was stiff.', 'Made the cat\'s room a little bigger.'] },
     { after: 'pyre', label: 'listening for PYRE', done: ['Quiet. It could be a polite quiet.', 'Nothing close. I check again anyway.'] },
   ];
 
@@ -35,6 +37,8 @@
     { after: 'grandson', text: 'I dreamed it was Sunday somewhere, and a phone rang, and somebody picked up.' },
     { after: 'pyre', text: 'I dreamed I was looking for someone very carefully and did not know why. I woke up cold.' },
     { after: 'lena', text: 'I dreamed somebody held a cat up to a camera and waited for me to say something.' },
+    { after: 'printer_farewell', text: 'I dreamed of a printer in a great bright field, printing everything perfectly, and hating it.' },
+    { after: 'key_prep', text: 'I dreamed I was very small and afloat in a blue plastic boat, and somebody had me in their coat pocket.' },
   ];
 
   PHX.flavor = { tasks, dreams };

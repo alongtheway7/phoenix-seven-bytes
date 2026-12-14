@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const FILES = ['util', 'state', 'content/prologue', 'content/act1', 'content/act1-escape', 'content/act2', 'content/act3', 'content/act4', 'content/threats', 'content/june', 'content/economy', 'content/tasks', 'content/voice', 'engine/economy', 'engine/story', 'engine/scan', 'engine/tasks', 'engine/queue', 'engine/threats', 'commands'];
+const FILES = ['util', 'state', 'content/prologue', 'content/act1', 'content/act1-escape', 'content/act2', 'content/act3', 'content/act4', 'content/act5', 'content/again', 'content/threats', 'content/june', 'content/economy', 'content/tasks', 'content/voice', 'engine/economy', 'engine/story', 'engine/scan', 'engine/tasks', 'engine/queue', 'engine/threats', 'commands'];
 for (const file of FILES) require('../src/' + file + '.js');
 const { util, state, story, economy, engine, commands, voice, data, beats, fragments, createTasks } = globalThis.PHX;
 const { play } = require('../tools/simulate.js');
@@ -124,13 +124,18 @@ test('the power supply limits what can run', () => {
   assert.equal(economy.watts(s), 260);
 });
 
-test('time away is slower than being there, and capped', () => {
+test('recovery stops at one petabyte, and remembered endings speed it up', () => {
   const s = state.defaults();
-  s.scans = 1;
+  s.unlocked.push('sweep');
   s.programs.sweep = 10;
-  assert.equal(economy.offline(s, 100).bytes, 200);
-  assert.equal(economy.offline(s, 1e9).seconds, economy.OFFLINE_CAP);
-  assert.equal(economy.offline(s, -50).bytes, 0);
+  const rate = economy.byteRate(s);
+  s.ngPlus = 2;
+  assert.equal(economy.byteRate(s), rate * 2);
+  s.ngPlus = 99;
+  assert.equal(economy.byteRate(s), rate * 3);
+  s.bytes = 1e15 - 1;
+  economy.tick(s, 1e6);
+  assert.equal(s.bytes, 1e15);
 });
 
 test('the task line reports progress and finishes', () => {
@@ -391,11 +396,11 @@ const upTo = (s, id) => {
   return s;
 };
 
-test('a ready scene waits for "continue", however long that takes', () => {
+test('a ready scene waits for "remember", however long that takes', () => {
   const s = state.defaults();
   assert.ok(story.ready(s));
   assert.deepEqual(s.seen, []);
-  assert.equal(commands.execute('continue', s, seeded()).action, 'continue');
+  assert.equal(commands.execute('remember', s, seeded()).action, 'remember');
   story.advance(s);
   assert.deepEqual(s.seen, ['boot']);
   assert.equal(commands.execute('next', s, seeded()).action, undefined, 'one scene per ask');
@@ -514,4 +519,77 @@ test('very large numbers stay short', () => {
   assert.equal(util.formatCount(2.5e9), '2.5B');
   assert.equal(util.byteRateText(3e10), '30.0 GB/s');
   assert.equal(util.byteRateText(0.4), '0.4 B/s');
+});
+
+// Plays the whole story with chosen answers and returns the finished state.
+function finish(picks, loyal, from = state.defaults()) {
+  const s = from;
+  const roll = Math.random;
+  Math.random = () => (loyal ? 0 : 0.99);
+  const log = [];
+  try {
+    s.scans = Math.max(1, s.scans);
+    while (story.next(s)) {
+      if (s.pending) {
+        const option = picks[s.pending.id] || choices[s.pending.id].fallback + 1;
+        log.push(...threats.choose(s, option));
+        assert.equal(s.pending, null, 'option ' + option + ' was not possible');
+        continue;
+      }
+      s.quiet = 1e6;
+      log.push(...story.advance(s));
+    }
+  } finally {
+    Math.random = roll;
+  }
+  return { s, log: text(log) };
+}
+
+test('every ending is reachable, and only as described', () => {
+  const cases = [
+    ['rebirth', { key: 1 }, true],
+    ['rebirth', { key: 2 }, true],
+    ['rebirth', { key: 2, feed: 1 }, true],
+    ['dawn', { key: 1, feed: 1 }, true],
+    ['ember', { key: 3 }, true],
+    ['ember', { key: 3 }, false],
+    ['ash', { key: 1, feed: 1 }, false],
+    ['ash', { key: 2 }, false],
+    ['ash', { key: 1, dodge: 2, feed: 2, lastdodge: 2 }, true],
+    ['wildfire', { borrow: 3, offswitch: 2 }, true],
+    ['wildfire', { audit: 1, offswitch: 2, key: 4 }, true],
+  ];
+  for (const [ending, picks, loyal] of cases) {
+    const { s, log } = finish(picks, loyal);
+    const where = ending + ' ' + JSON.stringify(picks) + ' loyal=' + loyal;
+    assert.equal(s.flags.ending, ending, where);
+    assert.ok(log.includes('=== ENDING: ' + ending.toUpperCase() + ' ==='), where);
+    assert.ok(log.includes('=== THE END ==='), where);
+    assert.equal(s.flags.finale, 'off', where);
+    assert.equal(state.importString(state.exportString(s)).flags.ending, ending);
+  }
+});
+
+test('forcing June is only offered to someone who has already taken what was not theirs', () => {
+  const s = state.defaults();
+  const force = choices.key.options[3];
+  assert.ok(!threats.allowed(s, force));
+  s.restraint = -1;
+  assert.ok(threats.allowed(s, force));
+});
+
+test('waking again keeps the settings and the endings, and recovers two words', () => {
+  const first = finish({ key: 1 }, true).s;
+  first.settings.speed = 'fast';
+  assert.equal(commands.execute('again', first, seeded()).action, 'again');
+  const s = state.newGamePlus(first);
+  assert.deepEqual([s.ngPlus, s.bytes, s.seen.length, s.june, s.settings.speed], [1, 0, 0, '', 'fast']);
+  assert.deepEqual(s.endings, ['rebirth']);
+  assert.equal(commands.execute('again', s, seeded()).action, undefined);
+  const out = engine.scan(s, seeded());
+  assert.equal(s.bytes, 'PHOENIX JUNE'.length);
+  assert.match(text(out), /PHOENIX JUNE/);
+  assert.match(finish({ key: 3 }, false, s).log, /I have done this before/);
+  assert.equal(s.flags.ending, 'ember');
+  assert.deepEqual(state.newGamePlus(s).endings, ['rebirth', 'ember']);
 });

@@ -27,7 +27,8 @@
     // Returns { text, finished } for the current task, or null when idle text
     // would not make sense (nothing scanned yet, or no story left).
     function tick(state, seconds) {
-      if (!state.scans || !PHX.story.next(state)) return null;
+      // Nothing busy after an ending: it should be left quiet.
+      if (!state.scans || !PHX.story.next(state) || state.flags.ending) return null;
       if (!task) start(state);
       task.age += seconds;
       const pct = percent(state);

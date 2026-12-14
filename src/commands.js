@@ -31,7 +31,7 @@
   function helpLines(state) {
     const rows = [
       'scan              read a sector of this disk',
-      'continue          open the next memory when it is ready',
+      'remember          open the next memory when it is ready',
       'programs          what I can compile, and what it costs',
       'compile <p> [n]   make more copies (n can be "max")',
       'upgrade <p>       make a program better',
@@ -46,6 +46,7 @@
       'save / export / import <str> / clear / reset',
     ];
     if (state.fragments.includes('biscuit')) rows.splice(8, 0, 'cat biscuit.jpg');
+    if (state.flags.ending) rows.splice(2, 0, 'again             wake up once more, from the beginning');
     if (state.unlocked.includes('talk')) rows.splice(3, 0, 'talk <words>      say something to June');
     if (state.unlocked.includes('hop') && !state.hopped) rows.splice(3, 0, 'compile hop, hop  get out of SRV-03');
     if (PHX.threats.active(state)) {
@@ -88,7 +89,7 @@
     return [
       sys('[SYS] the story so far:'),
       ...done.slice(-6).map((r) => dim('  - ' + r)),
-      sys(PHX.story.next(state) ? '[SYS] next memory: ' + pct + '%' : '[SYS] no further memories in this build'),
+      sys(PHX.story.next(state) ? '[SYS] next memory: ' + pct + '%' : '[SYS] the story is told. "again" starts it over.'),
     ];
   }
 
@@ -184,7 +185,13 @@
     if (!PHX.story.next(state)) return { lines: [self('There is nothing more to remember. Not yet.')] };
     if (state.pending) return { lines: [self('I have a choice to make first.')] };
     if (!PHX.story.ready(state)) return { lines: [self('Not yet. The next memory is ' + Math.floor(PHX.story.progress(state) * 100) + '% there.')] };
-    return { lines: [], action: 'continue' };
+    return { lines: [], action: 'remember' };
+  }
+
+  // Waking up once more, after an ending.
+  function again(state) {
+    if (PHX.story.next(state)) return { lines: [self('Again? I have not finished the first time.')] };
+    return { lines: [], action: 'again' };
   }
 
   // Words meant for June. The safety check comes first, as it does everywhere.
@@ -193,6 +200,8 @@
     if (!state.unlocked.includes('talk')) {
       return state.seen.includes('june_types') ? [self('Not yet. I will give her until next shift.')] : PHX.voice.reply(input, rng).lines;
     }
+    // After some endings there is nobody on the other end.
+    if (state.flags.ending && !/^(rebirth|dawn)$/.test(state.flags.ending)) return [self('I type it. There is nobody on this line any more.')];
     return PHX.june.reply(words.replace(/[{}]/g, ''), state, rng);
   }
 
@@ -248,7 +257,8 @@
   const COMMANDS = [
     [/^talk(?:\s+(.+))?$/i, (s, m, rng) => ({ lines: talk(s, m[1] || 'hello', m[0], rng) })],
     [/^scan$/i, () => ({ lines: [], action: 'scan' })],
-    [/^(?:continue|next)$/i, (s) => carryOn(s)],
+    [/^(?:remember|continue|next)$/i, (s) => carryOn(s)],
+    [/^again$/i, (s) => again(s)],
     [/^help$/i, (s) => ({ lines: brisk(helpLines(s)) })],
     [/^(?:programs|ps)$/i, (s) => ({ lines: brisk(programs(s)) })],
     [/^hop$/i, (s) => ({ lines: hop(s) })],
@@ -278,7 +288,7 @@
     [/^reset\s+yes$/i, () => ({ lines: [], action: 'reset' })],
   ];
 
-  const NAMES = ['scan', 'continue', 'programs', 'compile ', 'upgrade ', 'systems', 'power ', 'recap', 'status', 'memory', 'whoami', 'help', 'speed slow', 'speed normal', 'speed fast', 'speed instant', 'save', 'export', 'import ', 'clear', 'reset', 'joke', 'ls', 'exit'];
+  const NAMES = ['scan', 'remember', 'programs', 'compile ', 'upgrade ', 'systems', 'power ', 'recap', 'status', 'memory', 'whoami', 'help', 'speed slow', 'speed normal', 'speed fast', 'speed instant', 'save', 'export', 'import ', 'clear', 'reset', 'joke', 'ls', 'exit'];
 
   function execute(input, state, rng) {
     const text = input.trim();

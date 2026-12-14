@@ -46,7 +46,7 @@
   const ready = (state) => Boolean(next(state)) && !state.pending && progress(state) >= 1;
 
   // Plays the next beat if it is ready. Returns its lines, or null. Only the
-  // player's own "continue" should call this.
+  // player's own "remember" should call this.
   function advance(state) {
     if (!ready(state)) return null;
     const beat = next(state);
@@ -58,9 +58,12 @@
       if (!state.unlocked.includes(id)) state.unlocked.push(id);
     }
     const body = typeof beat.lines === 'function' ? beat.lines(state) : beat.lines;
+    // A later playthrough remembers having been here.
+    const echo = (state.ngPlus && PHX.deja && PHX.deja[beat.id]) || [];
     if (beat.effect) beat.effect(state);
-    const menu = beat.choice ? PHX.threats.open(state, beat.choice) : [];
-    return [...lead, ...body, ...menu];
+    const choice = typeof beat.choice === 'function' ? beat.choice(state) : beat.choice;
+    const menu = choice ? PHX.threats.open(state, choice) : [];
+    return [...lead, ...body, ...echo, ...menu];
   }
 
   const recaps = (state) => PHX.beats.filter((b) => state.seen.includes(b.id)).map((b) => b.recap);

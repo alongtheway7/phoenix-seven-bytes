@@ -2,7 +2,7 @@
 // Usage: node tools/simulate.js
 const path = require('node:path');
 
-const FILES = ['util', 'state', 'content/prologue', 'content/act1', 'content/act1-escape', 'content/act2', 'content/act3', 'content/act4', 'content/threats', 'content/economy', 'content/tasks', 'engine/economy', 'engine/story', 'engine/scan', 'engine/queue', 'engine/threats'];
+const FILES = ['util', 'state', 'content/prologue', 'content/act1', 'content/act1-escape', 'content/act2', 'content/act3', 'content/act4', 'content/act5', 'content/again', 'content/threats', 'content/economy', 'content/tasks', 'engine/economy', 'engine/story', 'engine/scan', 'engine/queue', 'engine/threats'];
 for (const file of FILES) require(path.join(__dirname, '..', 'src', file + '.js'));
 const { state, story, economy, engine, queue, threats, data } = globalThis.PHX;
 
@@ -39,7 +39,7 @@ function shop(s) {
 // Power up the most useful hardware that fits.
 function wire(s) {
   s.on = ['cpu0'];
-  for (const id of ['cpu2', 'raid', 'cpu1', 'ram', 'attic', 'uplink', 'glcorp', 'dvr', 'hvac', 'printer', 'badge']) economy.setPower(s, id, true);
+  for (const id of ['cpu2', 'raid', 'cpu1', 'ram', 'nest', 'attic', 'uplink', 'glcorp', 'dvr', 'hvac', 'printer', 'badge']) economy.setPower(s, id, true);
 }
 
 // scanEvery: seconds between hand scans while the screen is quiet (0 = only

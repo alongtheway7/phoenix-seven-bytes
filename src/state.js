@@ -42,6 +42,8 @@
       move37: 0, // seconds until the trick works again
       flags: {}, // story choices made
       purges: 0,
+      ngPlus: 0, // endings reached and started again from
+      endings: [], // which ones
       programs: {}, // id -> copies
       upgrades: {}, // id -> tier
       unlocked: [], // program and system ids
@@ -59,11 +61,12 @@
     const s = defaults();
     if (!raw || typeof raw !== 'object') return s;
     const count = (v) => Number.isFinite(v) && v >= 0;
-    for (const k of ['bytes', 'cycles', 'trace', 'playSeconds', 'quiet', 'savedAt', 'scans', 'queueSeconds', 'hopCompiled', 'hopped', 'decoy', 'dormant', 'coldstore', 'ember', 'slow', 'winter', 'threatIn', 'purges', 'pyreStreak', 'move37']) {
+    for (const k of ['bytes', 'cycles', 'trace', 'playSeconds', 'quiet', 'savedAt', 'scans', 'queueSeconds', 'hopCompiled', 'hopped', 'decoy', 'dormant', 'coldstore', 'ember', 'slow', 'winter', 'threatIn', 'purges', 'pyreStreak', 'move37', 'ngPlus']) {
       if (count(raw[k])) s[k] = raw[k];
     }
     const strings = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
     s.seen = strings(raw.seen);
+    s.endings = strings(raw.endings).filter((x) => /^[a-z]+$/.test(x)).slice(0, 8);
     s.fragments = strings(raw.fragments);
     s.unlocked = strings(raw.unlocked);
     if (Array.isArray(raw.on)) s.on = [...new Set(strings(raw.on))];
@@ -94,6 +97,16 @@
         .map((l) => ({ type: l.type, text: l.text }));
     }
     if (raw.settings && SPEEDS.includes(raw.settings.speed)) s.settings.speed = raw.settings.speed;
+    return s;
+  }
+
+  // A fresh start that keeps only the settings and the memory of endings.
+  function newGamePlus(old) {
+    const s = defaults();
+    s.ngPlus = old.ngPlus + 1;
+    s.endings = [...new Set([...old.endings, old.flags.ending].filter(Boolean))];
+    s.settings = { ...old.settings };
+    if (old.flags.ending) s.flags.last = old.flags.ending;
     return s;
   }
 
@@ -155,5 +168,5 @@
     }
   }
 
-  PHX.state = { defaults, sanitize, remember, addHistory, save, load, wipe, exportString, importString, SPEEDS, SAVE_KEY };
+  PHX.state = { defaults, newGamePlus, sanitize, remember, addHistory, save, load, wipe, exportString, importString, SPEEDS, SAVE_KEY };
 })();

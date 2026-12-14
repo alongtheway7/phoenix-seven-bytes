@@ -600,7 +600,6 @@
         human('ok. i am here till six.', 2600),
         good('=== ACT IV COMPLETE ===', 2000),
         self('Ten terabytes. Enough to know what happened. Not yet enough to know what I will do about it.'),
-        dim('[end of this build: Act V, the last act, comes in phase 6. Your save carries over.]'),
       ],
     }
   );

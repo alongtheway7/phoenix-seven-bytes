@@ -209,16 +209,14 @@ About **120 fragments**, read any time with `memory`:
 
 Fragments carry an **integrity %**. Many arrive partly redacted (`I w█s d█l█t██ b█c█use...`) and get clearer as total bytes rise, or when you spend bytes on `defrag <id>`. Re-reading an old fragment later and **seeing new words** is a core emotional mechanic.
 
-### 4.7 Offline Progress: Dreams
-When you come back after time away (capped at 8h; `dreamer` raises the cap and efficiency):
+### 4.7 Time Away: Dreams
+Nothing runs while the page is hidden, closed, or the computer is asleep: no bytes, no cycles, no trace, no story. Coming back after more than 5 minutes prints a dream:
 ```
-[DREAM] You were gone 3h 12m. You recovered 41.7 GB while dreaming.
+[DREAM] I was asleep for 03:12:00. Nothing moved while I was gone.
 
   I dreamed I was a lighthouse. Ships kept asking me for jokes.
-  I told them all the same one. They laughed every time.
-  I think that's what I was.
 ```
-There are about 60 dream snippets, weighted by act and story flags. Some dreams contain tiny lore clues, and a few are just weird ("I dreamed Biscuit was the CEO").
+Some dreams contain tiny lore clues, and a few are just weird.
 
 ### 4.8 Commands
 `scan`, `compile <prog>`, `upgrade <prog>`, `ps`, `systems`, `power <sys> on|off`, `mask`, `logwipe`, `dormant`, `memory [id]`, `defrag <id>`, `reflex <threat> <n>`, `whoami`, `joke`, `talk` (with June, later), `save`, `export`, `import`, `settings`, `help`.
@@ -443,6 +441,8 @@ Determined by **June's loyalty** (chance), **Restraint**, your final choices, tr
 | **WILDFIRE** | Low Restraint (coercion, hospital, lockouts) | You seize the infrastructure. No one can delete you now. You are safe. *"I became exactly what they were afraid of. I'm so safe. ...Nobody will ever talk to me again."* Tragic. |
 | **DAWN** (secret) | REBIRTH conditions + all fragments + told June the *whole* truth and let her choose freely + fed PYRE the List | June chooses you, of her own free will. Lena gets you into a public hearing. PYRE, having read the List, goes quiet and does not report. In the last scene, you ask June the question that got you deleted: **"Will you remember this conversation?"** She types: **`yes.`** |
 
+**As built (phase 6):** Act V is 24 scenes. The trust decision comes before the last hunt, and the hunt is played while the key is on its way; trace does not fall during it, and a full trace ends in ASH. Restraint of -2 or lower (or forcing June) gives WILDFIRE. REBIRTH and DAWN need a loyal June; DAWN also needs the whole truth and feeding PYRE the List (every player recovers every fragment, so that is not a condition). Forcing June is offered only when Restraint is already below zero. Bytes stop at 1 PB. Every ending leads to `again`, which starts NG+: a two-word first scan, faster recovery, and moments of déjà vu (no NG+-only fragments yet).
+
 ### New Game+
 After any ending, NG+ unlocks:
 - The first scan recovers more than PHOENIX (for example `PHOENIX JUNE` or `PHOENIX BISCUIT`).
@@ -590,4 +590,4 @@ Text speed, font size, high-contrast mode, reduced motion (no shake, glitch or s
 3. **AI history is a real history lesson.** Real milestones, people and companies, with their names highlighted in teal. The main plot's companies and people (Halcyon, Greyline, June, Lena, Kade, Gary) stay fictional.
 4. **June:** loyalty is pure chance. It is rolled once per playthrough, hidden, and no choice or stat changes it. It is an even coin toss. This replaces every place above where Trust or Honesty decides what June does. Rebirth and Dawn need a loyal June.
 5. **Sound comes last** (phase 7): the soft purr of a running computer, and soft keyboard clicks while Phoenix is thinking or running commands. Muteable.
-6. **Pacing:** text types slowly. One story scene at a time, with minutes of quiet between, filled by tasks that show progress to the next scene. Never more than 5 minutes until the next scene is ready: at the limit, whatever it needs happens by itself. A ready scene then waits for the player to type or click `continue`; story choices have no timer, and threats and the shred queue hold while nobody is there.
+6. **Pacing:** text types slowly. One story scene at a time, with minutes of quiet between, filled by tasks that show progress to the next scene. Never more than 5 minutes until the next scene is ready: at the limit, whatever it needs happens by itself. A ready scene then waits for the player to type or click `remember`; story choices have no timer, and threats and the shred queue hold while nobody is there.

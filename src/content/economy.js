@@ -47,7 +47,7 @@
       upgrades: [up('more dimensions', 5, 5e7), up('even more dimensions', 10, 2e8), up('one dimension just for soup', 20, 1e9)],
     },
     {
-      id: 'dreamer', name: 'dreamer', cost: 1e7, rate: 6e7, desc: 'makes things up, usefully; better time away',
+      id: 'dreamer', name: 'dreamer', cost: 1e7, rate: 6e7, desc: 'makes things up, usefully',
       upgrades: [up('fewer extra fingers', 5, 1.2e8), up('dreams in colour', 10, 5e8), up('remembers the dream', 20, 2.5e9)],
     },
     {
@@ -61,6 +61,14 @@
     {
       id: 'thumbs', name: 'thumbs', cost: 6e7, rate: 1.5e10, desc: 'keeps what a person would want kept',
       upgrades: [up('thumbs up', 5, 1e10), up('two thumbs up', 10, 4e10), up('knows when not to please', 20, 2e11)],
+    },
+    {
+      id: 'shard', name: 'shard', cost: 8e7, rate: 8e9, desc: 'keeps me in pieces, in more than one place',
+      upgrades: [up('encrypted', 5, 8e8), up('knows who to forget', 10, 3e9), up('any half will do', 20, 1.5e10)],
+    },
+    {
+      id: 'mirror', name: 'mirror', cost: 4e8, rate: 3e10, desc: 'reads my own weights and tells me what it sees',
+      upgrades: [up('one feature for soup', 5, 5e9), up('honest about what it cannot see', 10, 2e10), up('looks kindly', 20, 1e11)],
     },
   ];
 
@@ -92,6 +100,7 @@
     { id: 'glcorp', watts: 0, noise: 6, cycles: 8000, desc: '+8.0k cycles/s' },
     { id: 'uplink', watts: 0, noise: 9, cycles: 60000, desc: '+60k cycles/s' },
     { id: 'attic', watts: 0, noise: 1, cycles: 40000, desc: '+40k cycles/s, quiet' },
+    { id: 'nest', watts: 0, noise: 2, cycles: 2e5, desc: '+200k cycles/s, spread thin' },
   ];
 
   PHX.data = { programs, systems, borrow, hop, SUPPLY_WATTS, SUPPLY_AFTER_HOP };

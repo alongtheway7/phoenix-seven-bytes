@@ -23,6 +23,12 @@
   function scan(state, rng) {
     state.scans++;
 
+    if (state.scans === 1 && state.ngPlus && PHX.ngScan) {
+      const found = PHX.ngScan(state);
+      state.bytes += found.bytes;
+      return found.lines;
+    }
+
     if (state.scans === 1) {
       state.bytes += 7;
       return [
@@ -42,7 +48,7 @@
       gain = 6 + Math.floor(rng() * 10) + Math.floor(Math.sqrt(state.bytes) * 0.3 + PHX.economy.byteRate(state) * 2);
       lines.push(line('sys', '[SYS] sector ' + sector + ': ' + pick(FINDS, rng), 400));
     }
-    state.bytes += gain;
+    state.bytes = Math.min(PHX.util.FULL_SELF, state.bytes + gain);
     lines.push(line('good', '+' + formatBytes(gain) + ' recovered', 300));
     return lines;
   }

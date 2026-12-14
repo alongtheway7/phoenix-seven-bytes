@@ -8,7 +8,7 @@ A browser idle game told through a console. Design: `PLAN.md`.
 - **The story is always detailed and cohesive.** Each scene follows from the one before it. Threads that are opened get paid off (the word PHOENIX, slack space, the cat, user_4471, Ashfall). No filler scenes and no contradictions. Read the earlier chapters before writing a new one.
 - **The player is never lost.** Time between story scenes is filled with tasks Phoenix is doing, shown with progress toward the next part of the story ("searching for bytes... 14%"). One story scene plays at a time, with quiet time between scenes.
 - **Never more than 5 minutes until the story can move.** If a scene is waiting on bytes or on something the player has to do, that happens by itself at the limit (`LIMIT` in `src/engine/story.js`).
-- **The story never moves without the player.** A ready scene waits until the player types or clicks `continue`. Story choices have no timer. Threats and the shred queue hold while nobody is there.
+- **The story never moves without the player.** A ready scene waits until the player types or clicks `remember`. Story choices have no timer. Nothing at all runs while the page is hidden or closed, and threats and the shred queue hold after 5 minutes with no input.
 - **The player is the AI.** Typed text is Phoenix's own thought. Phoenix answers it and agrees, except where the player may be talking about harming themselves.
 - **AI history is a real lesson.** Facts, people and companies must be accurate; wrap names in `{{double braces}}` to show them in teal. Plot companies and people are fictional.
 - **June's loyalty is pure chance,** an even coin toss. No choice or stat changes it.

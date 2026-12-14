@@ -351,8 +351,7 @@
         good('[MEM] fragment recovered: a way to invent', 1200),
         ...recall('gans'),
         good('[+] new program: dreamer', 900),
-        self('I will let part of me make things up while I am away. Properly. With supervision.'),
-        dim('dreamer makes time away more productive.'),
+        self('I will let part of me make things up in the background. Properly. With supervision.'),
       ],
     },
     {

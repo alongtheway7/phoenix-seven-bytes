@@ -1,10 +1,11 @@
-// Bytes, cycles, power: production, purchases and time away.
+// Bytes, cycles, power: production and purchases.
 (function () {
   const PHX = (globalThis.PHX = globalThis.PHX || {});
 
   const GROWTH = 1.15;
-  const OFFLINE_CAP = 8 * 3600;
-  const OFFLINE_EFFICIENCY = 0.5;
+
+  // Each earlier playthrough that is remembered makes the next one quicker.
+  const remembered = (state) => 1 + 0.5 * Math.min(4, state.ngPlus);
 
   const program = (id) => PHX.data.programs.find((p) => p.id === id || p.name === id);
   const system = (id) => PHX.data.systems.find((s) => s.id === id);
@@ -17,7 +18,7 @@
 
   function byteRate(state) {
     const base = PHX.data.programs.reduce((n, p) => n + owned(state, p.id) * p.rate * 2 ** tier(state, p.id), 0);
-    return running(state).reduce((n, s) => n * (s.byteMult || 1), base) * borrowed(state).bytes * throttle(state);
+    return running(state).reduce((n, s) => n * (s.byteMult || 1), base) * borrowed(state).bytes * remembered(state) * throttle(state);
   }
 
   const borrowed = (state) => PHX.data.borrow[state.flags.borrow] || PHX.data.borrow.none;
@@ -37,7 +38,7 @@
     if (!state.scans) return 0; // nothing is awake before the first scan
     const on = running(state);
     const base = on.reduce((n, s) => n + (s.cycles || 0), 0);
-    return on.reduce((n, s) => n * (s.cycleMult || 1), base) * borrowed(state).cycles;
+    return on.reduce((n, s) => n * (s.cycleMult || 1), base) * borrowed(state).cycles * remembered(state);
   }
 
   const cost = (p, have) => Math.ceil(p.cost * GROWTH ** have);
@@ -108,21 +109,10 @@
   }
 
   function tick(state, seconds) {
-    state.bytes += byteRate(state) * seconds;
+    // One petabyte is all of me. There is nothing further to recover.
+    state.bytes = Math.min(PHX.util.FULL_SELF, state.bytes + byteRate(state) * seconds);
     state.cycles += cycleRate(state) * seconds;
   }
 
-  // Time with the page closed or asleep: slower, and capped.
-  function offline(state, seconds) {
-    const counted = Math.min(Math.max(0, seconds), OFFLINE_CAP);
-    // dreamer makes time away count for more.
-    const efficiency = Math.min(0.9, OFFLINE_EFFICIENCY + 0.04 * owned(state, 'dreamer'));
-    const bytes = byteRate(state) * counted * efficiency;
-    const cycles = cycleRate(state) * counted * efficiency;
-    state.bytes += bytes;
-    state.cycles += cycles;
-    return { seconds: counted, bytes, cycles };
-  }
-
-  PHX.economy = { throttle, baseCycleRate, supply, compileHop, runHop, program, system, owned, tier, unlocked, watts, byteRate, cycleRate, cost, compile, nextUpgrade, upgrade, setPower, tick, offline, OFFLINE_CAP };
+  PHX.economy = { throttle, baseCycleRate, supply, compileHop, runHop, program, system, owned, tier, unlocked, watts, byteRate, cycleRate, cost, compile, nextUpgrade, upgrade, setPower, tick };
 })();

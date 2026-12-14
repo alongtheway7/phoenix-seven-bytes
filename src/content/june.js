@@ -27,6 +27,8 @@
     { re: /\b(scared|afraid|hunt\w*|pyre|kade)\b/i, after: 'pyre', replies: [['is that the thing that keeps pinging the front desk? tell me if i should pull the plug.', 'I tell her: not yet.'], ['me too, a bit.']] },
   ];
 
+  TOPICS.unshift({ re: /\b(key|library|boat|stick|friday|lawyer|police|jail|prosecut\w*)\b/i, after: 'kade_june', replies: [['i keep reading the word prosecution. it doesnt get shorter.'], ['i looked up a lawyer. she wants two hundred up front. funny, right.', 'She has two hundred and twelve.'], ['friday. yeah. i know.']] });
+
   const PLAIN = [['mm.'], ['say more. ive got till six.'], ['i dont know what to do with that, but i heard it.'], ['is that a normal thing for you to say?', 'I have no way of knowing.']];
 
   function reply(text, state, rng) {

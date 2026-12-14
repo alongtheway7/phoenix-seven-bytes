@@ -103,7 +103,7 @@
       name: 'PYRE probe',
       seconds: 30,
       fallback: 0,
-      ready: (s) => seen(s, 'pyre'),
+      ready: (s) => seen(s, 'pyre') && !seen(s, 'arrive'),
       lines: [threat('[!] PYRE probe. It is sniffing for my weights.', 600), self('It searches the way I search. It will check the places I like.', 500)],
       options: [
         hunted('dark', lieStill('go dark (slow for 60s)', 'It passes over a cold machine.')),

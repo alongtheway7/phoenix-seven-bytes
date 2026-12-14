@@ -8,7 +8,8 @@
     const e = PHX.economy;
     const list = [{ cmd: 'scan', label: 'scan', ready: true }];
     // A waiting scene goes first: it is how the story moves.
-    if (PHX.story.ready(state)) list.unshift({ cmd: 'continue', label: '>> continue <<', ready: true });
+    if (PHX.story.ready(state)) list.unshift({ cmd: 'remember', label: '>> remember <<', ready: true });
+    if (state.flags.ending && !PHX.story.next(state)) list.unshift({ cmd: 'again', label: '>> wake up again <<', ready: true });
     // An open choice goes first, then the escape, where they cannot be missed.
     const choice = PHX.threats.definition(state);
     if (choice) {

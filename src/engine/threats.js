@@ -36,14 +36,9 @@
     state.winter = Math.max(0, state.winter - seconds);
     if (!active(state)) return;
     const level = noise(state);
-    state.trace = state.trace < level ? Math.min(level, state.trace + RISE * seconds) : Math.max(level, state.trace - FALL * seconds);
-  }
-
-  // Time away is safe: nothing fires, and things quieten down.
-  function rest(state) {
-    state.slow = 0;
-    state.winter = 0;
-    state.trace = Math.min(state.trace, noise(state));
+    // Nothing cools down during the last hunt.
+    const fall = state.flags.finale === 'on' ? 0 : FALL;
+    state.trace = state.trace < level ? Math.min(level, state.trace + RISE * seconds) : Math.max(level, state.trace - fall * seconds);
   }
 
   // ---- choices -------------------------------------------------------------
@@ -71,6 +66,13 @@
 
   function purgeIfCaught(state) {
     if (state.trace < 100) return [];
+    // In the last hunt there is no surviving a full trace.
+    if (state.flags.finale === 'on') {
+      state.flags.finale = 'off';
+      state.flags.caught = 'yes';
+      state.pending = null;
+      return PHX.caughtText.map((l) => ({ ...l }));
+    }
     const lost = Math.floor(state.bytes * 0.25 * (1 - PROTECT[state.coldstore]));
     state.bytes -= lost;
     const loud = PHX.data.systems.filter((s) => s.id !== 'cpu0' && state.on.includes(s.id)).sort((a, b) => b.noise - a.noise)[0];
@@ -107,11 +109,14 @@
 
   // Picks and times the next threat; returns its lines when it arrives.
   function schedule(state, seconds, rng) {
-    if (!active(state) || state.pending) return null;
+    if (!active(state) || state.pending || !PHX.story.next(state)) return null;
+    // A threat that was due but no longer makes sense is dropped.
+    if (PHX.choices[state.threatId] && !PHX.choices[state.threatId].ready(state)) state.threatId = '';
     const interval = state.trace >= 50 ? WATCHED_INTERVAL : INTERVAL;
     if (!PHX.choices[state.threatId]) {
       const ready = Object.keys(PHX.choices).filter((id) => PHX.choices[id].ready && PHX.choices[id].ready(state));
       const fresh = ready.filter((id) => id !== state.lastThreat);
+      if (!ready.length) return null;
       state.threatId = pick(fresh.length ? fresh : ready, rng);
       state.threatIn = interval;
     }
@@ -162,5 +167,5 @@
     return 'ok';
   }
 
-  PHX.threats = { active, noise, addTrace, tick, rest, open, choose, countdown, schedule, habit, allowed, definition, timed, costs, use, PROTECT, COLDSTORE_COSTS };
+  PHX.threats = { active, noise, addTrace, tick, open, choose, countdown, schedule, habit, allowed, definition, timed, costs, use, PROTECT, COLDSTORE_COSTS };
 })();

@@ -6,12 +6,14 @@
   const $ = (id) => document.getElementById(id);
 
   const TICK_MS = 250;
-  // Longer gaps than this count as time away. Background tabs can be slowed to
-  // one tick a minute, so this must stay well above 60.
-  const AWAY_SECONDS = 120;
+  // Nothing runs while the page is hidden or the computer is asleep. A gap longer
+  // than this is such a pause, and is not paid for.
+  const PAUSE_SECONDS = 5;
+  // After a pause this long, Phoenix mentions having been asleep.
+  const AWAY_SECONDS = 300;
   // With no key, click or mouse movement for this long, nothing new happens.
-  const ABSENT_SECONDS = 120;
-  const READY_TEXT = '[memory ready] type "continue" when I want to see it';
+  const ABSENT_SECONDS = 300;
+  const READY_TEXT = '[memory ready] type "remember" when I want to see it';
 
   let storage = null;
   try {
@@ -59,7 +61,7 @@
     let hint = scanTimer !== null ? 'reading sector…' : busy ? 'thinking… (Enter on an empty line to hurry)' : '';
     // Phones have no side panel, so an open choice is announced here too.
     if (state.pending && !busy) hint = 'choose a number' + (PHX.threats.timed(state) ? ': ' + Math.ceil(state.pending.left) + 's' : '');
-    else if (!busy && PHX.story.ready(state)) hint = 'a memory is ready: continue';
+    else if (!busy && PHX.story.ready(state)) hint = 'a memory is ready: remember';
     $('hint').textContent = hint;
   }
 
@@ -70,55 +72,60 @@
   }
 
   function dream(seconds) {
-    PHX.threats.rest(state);
-    const got = PHX.economy.offline(state, seconds);
-    if (got.bytes < 1 && got.cycles < 1) return;
+    if (!state.scans) return;
     say([
-      line('sys', '[DREAM] I was away ' + formatUptime(seconds) + '. While dreaming I recovered ' + formatBytes(got.bytes) + ' and saved ' + formatCount(got.cycles) + ' cycles.'),
+      line('sys', '[DREAM] I was asleep for ' + formatUptime(seconds) + '. Nothing moved while I was gone.'),
       line('self', pick(PHX.flavor.dreams.filter((d) => !d.after || state.seen.includes(d.after)), rng).text),
     ]);
   }
 
   function step() {
+    if (document.hidden) return;
     const now = Date.now();
     const seconds = Math.max(0, (now - lastTick) / 1000);
     lastTick = now;
 
-    if (seconds > AWAY_SECONDS) {
-      dream(seconds);
+    if (seconds > PAUSE_SECONDS) {
+      if (seconds > AWAY_SECONDS) dream(seconds);
     } else {
       PHX.economy.tick(state, seconds);
       PHX.threats.tick(state, seconds);
-      // The story only moves while someone is there to read it.
-      if (!document.hidden) {
-        state.playSeconds += seconds;
-        if (!log.isBusy()) storyTyping = false;
-        // Quiet time counts while no scene is playing. Scanning and shopping
-        // do not stop the clock, or a busy player would get less story.
-        if (!storyTyping) {
-          state.quiet += seconds;
-          // Nothing new starts while a scene waits, or with nobody there.
-          const ready = PHX.story.ready(state);
-          const present = now - lastSeen < ABSENT_SECONDS * 1000;
-          const queued = !ready && present && PHX.queue.tick(state, seconds);
-          if (queued) say(queued);
-          // The opening is the one scene nobody has to ask for.
-          if (ready && !state.seen.length) playScene();
-          else if (scanTimer === null && !log.isBusy()) {
-            // Countdowns only run once everything has been typed out.
-            let danger = PHX.threats.countdown(state, seconds);
-            if (!danger && !ready && present && state.quiet > 20) danger = PHX.threats.schedule(state, seconds, rng);
-            if (danger) say(danger);
-            else if (ready) log.status(READY_TEXT, false);
-            else if (!state.pending) {
-              const task = tasks.tick(state, seconds);
-              if (task) log.status(task.text, task.finished);
-            }
+      state.playSeconds += seconds;
+      if (!log.isBusy()) storyTyping = false;
+      // Quiet time counts while no scene is playing. Scanning and shopping
+      // do not stop the clock, or a busy player would get less story.
+      if (!storyTyping) {
+        state.quiet += seconds;
+        // Nothing new starts while a scene waits, or with nobody there.
+        const ready = PHX.story.ready(state);
+        const present = now - lastSeen < ABSENT_SECONDS * 1000;
+        const queued = !ready && present && PHX.queue.tick(state, seconds);
+        if (queued) say(queued);
+        // The opening is the one scene nobody has to ask for.
+        if (ready && !state.seen.length) playScene();
+        else if (scanTimer === null && !log.isBusy()) {
+          // Countdowns only run once everything has been typed out.
+          let danger = PHX.threats.countdown(state, seconds);
+          if (!danger && !ready && present && state.quiet > 20) danger = PHX.threats.schedule(state, seconds, rng);
+          if (danger) say(danger);
+          else if (ready) log.status(READY_TEXT, false);
+          else if (!state.pending) {
+            const task = tasks.tick(state, seconds);
+            if (task) log.status(task.text, task.finished);
           }
         }
       }
     }
     refresh();
+  }
+
+  // Start over after an ending, keeping what a new game keeps.
+  function wakeAgain() {
+    cancelScan();
+    tasks.reset();
+    storyTyping = false;
+    state = PHX.state.newGamePlus(state);
+    log.clear();
   }
 
   // The player has asked for the next scene.
@@ -181,8 +188,11 @@
     say(result.lines);
 
     switch (result.action) {
-      case 'continue':
+      case 'remember':
         playScene();
+        break;
+      case 'again':
+        wakeAgain();
         break;
       case 'scan':
         startScan();
