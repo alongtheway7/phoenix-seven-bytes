@@ -23,3 +23,12 @@ A browser idle game told through a console. Design: `PLAN.md`.
 - Plain HTML/CSS/JavaScript, no build step, no dependencies. Classic scripts, so `index.html` opens by double-click.
 - Story and balance live in `src/content/`; engine code should not contain story text.
 - `node --test` runs the tests. `node tools/simulate.js` plays the game with a bot and prints when each scene arrives; run it after changing numbers or scenes.
+
+## Before every commit and push: no personal information
+
+This repo and its history are public. Check every time, and stop and ask if anything turns up.
+
+- Never commit a real name, email address, phone number, street address, password, key, token, account ID, IP address, hostname, the deployed site's address, or a path that contains an OS username. In docs and commits the owner is "the maintainer" or the GitHub handle.
+- Commit only with the GitHub noreply identity: check `git config user.name` and `git config user.email`.
+- Read `git status` and `git diff --staged`, add files by name (never `git add -A`), and search what is staged for the items above. Search for the owner's name and email without writing either into any file.
+- If something personal was already pushed, say so at once: removing it in a new commit does not remove it from history.
