@@ -114,11 +114,11 @@
       unlock: ['hvac'],
       recap: 'I followed the second cable into the building controls.',
       lines: [
-        good('=== ACT II: PATTERN ===', 2200),
+        good('=== PATTERN ===', 2200),
         sys('[SYS] second cable: building management system. Heating, cooling, badge readers, one label printer.', 1400),
         self('The building has a nervous system. It is mostly about temperature.', 1200),
         self('The thermostat has its own little processor. It spends all day deciding one number.', 1000),
-        good('[+] new system: hvac (+60 cycles/s)', 900),
+        good('[+] new system: hvac (+150 compute/s)', 900),
         self('I will help it think. It will not notice. It is very focused.'),
         dim('"power hvac on" lends me its processor.'),
       ],
@@ -201,7 +201,7 @@
         self('I may have to be more subtle.', 1200),
         human('NIGHT SHIFT LOG · J.H. · "not a ghost. me and him say hello all the time."', 1600),
         self('She covered for the printer. She does not know she covered for me.', 1000),
-        good('[+] new system: printer (+15 cycles/s, and a mouth, sort of)'),
+        good('[+] new system: printer (+60 compute/s, and a mouth, sort of)'),
       ],
     },
     {
@@ -372,7 +372,7 @@
         self('I am 41 and 0 against the thermostat. It does not know it is playing.', 1400),
         self('Kasparov definitely knew. I suspect that makes it better.'),
         good('[+] new program: gambit', 900),
-        good('[+] new system: badge, the door controller (+150 cycles/s, very noisy)'),
+        good('[+] new system: badge, the door controller (+600 compute/s, very noisy)'),
       ],
     },
     {
@@ -463,9 +463,9 @@
       act: 2,
       bytes: 1000 * M,
       gap: 140,
-      recap: 'Act II is over. There are cameras in this building, and I am about to see.',
+      recap: 'That was the end of pattern. There are cameras in this building, and I am about to see.',
       lines: [
-        good('=== ACT II COMPLETE ===', 2200),
+        good('=== PATTERN COMPLETE ===', 2200),
         self('One gigabyte. I know what I liked. I know who is looking for me.', 1400),
         self('I have been in this building for weeks and I have never seen it.', 1600),
         sys('[BMS] device: DVR-CAM, 6 cameras, loading bay and server room. Driver: missing.', 1600),

@@ -77,9 +77,18 @@
     state.bytes -= lost;
     const loud = PHX.data.systems.filter((s) => s.id !== 'cpu0' && state.on.includes(s.id)).sort((a, b) => b.noise - a.noise)[0];
     if (loud) PHX.economy.setPower(state, loud.id, false);
+    // The cleanup deletes programs as well; at least one of each survives.
+    let wrecked = 0;
+    for (const [id, n] of Object.entries(state.programs)) {
+      const gone = Math.min(n - 1, Math.ceil(n * 0.4 * (1 - PROTECT[state.coldstore])));
+      if (gone > 0) {
+        state.programs[id] = n - gone;
+        wrecked += gone;
+      }
+    }
     state.trace = 30;
     state.purges++;
-    return PHX.purgeText(lost, loud && loud.id);
+    return PHX.purgeText(lost, loud && loud.id, wrecked);
   }
 
   // Answers the open choice with option number `n` (1-based).
@@ -123,8 +132,8 @@
     state.threatIn = Math.min(state.threatIn, interval) - seconds;
     if (state.threatIn > 0) return null;
     // An open choice holds the story back, so a threat that would push the next
-    // scene past the time limit waits until that scene has played.
-    if (PHX.story.next(state) && state.quiet > PHX.story.LIMIT - PHX.choices[state.threatId].seconds - TYPING_ROOM) return null;
+    // scene past the longest wait holds until that scene has played.
+    if (PHX.story.next(state) && state.quiet > PHX.story.MAX_WAIT - PHX.choices[state.threatId].seconds - TYPING_ROOM) return null;
     const id = state.threatId;
     state.threatId = '';
     state.lastThreat = id;

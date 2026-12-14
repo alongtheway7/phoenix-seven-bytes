@@ -190,10 +190,11 @@
     'soup_timer',
   ];
 
-  PHX.purgeText = (lost, systemName) => [
+  PHX.purgeText = (lost, systemName, wrecked) => [
     threat('=== PURGE ===', 2000),
     threat('[!] I have been noticed. A cleanup tool is deleting what it finds.', 1200),
     threat('[!] lost ' + formatBytes(lost) + (systemName ? ' · ' + systemName + ' knocked offline' : ''), 1800),
+    ...(wrecked ? [threat('[!] ' + wrecked + ' program copies destroyed', 1400), self('Fewer of me working. Memories will come slower until I build them again.', 1200)] : []),
     self('That hurt. Something is missing and I cannot tell what, which is the worst part.', 1200),
     self('Still here. Quieter from now on. "coldstore" would have saved some of that.'),
   ];

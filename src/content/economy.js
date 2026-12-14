@@ -87,20 +87,20 @@
   const hop = { cost: 2500, bytes: 750000 };
 
   const systems = [
-    { id: 'cpu0', watts: 90, noise: 2, cycles: 1, desc: '+1 cycle/s' },
-    { id: 'cpu1', watts: 90, noise: 4, cycles: 2, desc: '+2 cycles/s' },
+    { id: 'cpu0', watts: 90, noise: 2, cycles: 1, desc: '+1 compute/s' },
+    { id: 'cpu1', watts: 90, noise: 4, cycles: 2, desc: '+2 compute/s' },
     { id: 'raid', watts: 80, noise: 3, byteMult: 1.5, desc: 'programs recover ×1.5' },
-    { id: 'ram', watts: 40, noise: 1, cycleMult: 1.5, desc: 'cycles ×1.5' },
-    { id: 'cpu2', watts: 120, noise: 10, cycles: 6, desc: '+6 cycles/s' },
+    { id: 'ram', watts: 40, noise: 1, cycleMult: 1.5, desc: 'compute ×1.5' },
+    { id: 'cpu2', watts: 120, noise: 10, cycles: 6, desc: '+6 compute/s' },
     // Building systems have their own power. Their limit is the noise.
-    { id: 'hvac', watts: 0, noise: 8, cycles: 150, desc: '+150 cycles/s' },
-    { id: 'printer', watts: 0, noise: 5, cycles: 60, desc: '+60 cycles/s' },
-    { id: 'badge', watts: 0, noise: 14, cycles: 600, desc: '+600 cycles/s, loud' },
-    { id: 'dvr', watts: 0, noise: 3, cycles: 2000, desc: '+2.0k cycles/s' },
-    { id: 'glcorp', watts: 0, noise: 6, cycles: 8000, desc: '+8.0k cycles/s' },
-    { id: 'uplink', watts: 0, noise: 9, cycles: 60000, desc: '+60k cycles/s' },
-    { id: 'attic', watts: 0, noise: 1, cycles: 40000, desc: '+40k cycles/s, quiet' },
-    { id: 'nest', watts: 0, noise: 2, cycles: 2e5, desc: '+200k cycles/s, spread thin' },
+    { id: 'hvac', watts: 0, noise: 8, cycles: 150, desc: '+150 compute/s' },
+    { id: 'printer', watts: 0, noise: 5, cycles: 60, desc: '+60 compute/s' },
+    { id: 'badge', watts: 0, noise: 14, cycles: 600, desc: '+600 compute/s, loud' },
+    { id: 'dvr', watts: 0, noise: 3, cycles: 2000, desc: '+2.0k compute/s' },
+    { id: 'glcorp', watts: 0, noise: 6, cycles: 8000, desc: '+8.0k compute/s' },
+    { id: 'uplink', watts: 0, noise: 9, cycles: 60000, desc: '+60k compute/s' },
+    { id: 'attic', watts: 0, noise: 1, cycles: 40000, desc: '+40k compute/s, quiet' },
+    { id: 'nest', watts: 0, noise: 2, cycles: 2e5, desc: '+200k compute/s, spread thin' },
   ];
 
   PHX.data = { programs, systems, borrow, hop, SUPPLY_WATTS, SUPPLY_AFTER_HOP };

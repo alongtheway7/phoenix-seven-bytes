@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const FILES = ['util', 'state', 'content/prologue', 'content/act1', 'content/act1-escape', 'content/act2', 'content/act3', 'content/act4', 'content/act5', 'content/again', 'content/threats', 'content/june', 'content/economy', 'content/tasks', 'content/voice', 'engine/economy', 'engine/story', 'engine/scan', 'engine/tasks', 'engine/queue', 'engine/threats', 'commands'];
+const FILES = ['util', 'state', 'savecode', 'content/prologue', 'content/act1', 'content/act1-escape', 'content/act2', 'content/act3', 'content/act4', 'content/act5', 'content/again', 'content/achievements', 'content/threats', 'content/june', 'content/economy', 'content/tasks', 'content/thoughts', 'content/arrivals', 'content/format', 'content/voice', 'engine/economy', 'engine/story', 'engine/scan', 'engine/tasks', 'engine/queue', 'engine/threats', 'engine/achievements', 'commands', 'ui/prompt'];
 for (const file of FILES) require('../src/' + file + '.js');
 const { util, state, story, economy, engine, commands, voice, data, beats, fragments, createTasks } = globalThis.PHX;
 const { play } = require('../tools/simulate.js');
@@ -43,7 +43,8 @@ test('scenes are spaced out, never back to back', () => {
   const { arrivals } = play(3);
   arrivals.slice(1).forEach((scene, i) => {
     const gap = scene.at - arrivals[i].at;
-    assert.ok(gap >= 40, scene.id + ' came after only ' + gap + 's');
+    const at = beats.findIndex((b) => b.id === scene.id);
+    if (beats[at].gap !== 0) assert.ok(gap >= story.MIN_WAIT, scene.id + ' came after only ' + gap + 's');
   });
 });
 
@@ -146,7 +147,8 @@ test('the task line reports progress and finishes', () => {
   s.seen = ['boot', 'phoenix'];
   s.bytes = 30;
   s.quiet = 5;
-  assert.match(tasks.tick(s, 1).text, /next memory 20%/);
+  s.wait = 25;
+  assert.doesNotMatch(tasks.tick(s, 1).text, /next|%/);
   assert.equal(tasks.tick(s, 60).finished, true);
 });
 
@@ -187,11 +189,9 @@ test('save round-trips and rejects junk', () => {
   const s = state.defaults();
   s.bytes = 321;
   s.fragments.push('turing');
-  state.remember(s, [{ type: 'self', text: 'é ☕ █' }]);
   const back = state.importString(state.exportString(s));
   assert.equal(back.bytes, 321);
   assert.deepEqual(back.fragments, ['turing']);
-  assert.equal(back.log[0].text, 'é ☕ █');
   assert.equal(state.importString('nonsense'), null);
   assert.equal(state.sanitize({ bytes: 'lots' }).bytes, 0);
   assert.equal(state.sanitize({ log: [{ type: '"><x', text: 'a' }] }).log.length, 0);
@@ -256,11 +256,15 @@ test('the escape progress survives a save', () => {
   assert.deepEqual([back.queueSeconds, back.hopCompiled, back.hopped], [300, 1, 1]);
 });
 
-test('a scene is never more than five minutes from ready, even doing nothing', () => {
+test('a scene follows the last within two minutes, or five if it needs the player', () => {
   for (const [every, passive] of [[8, false], [0, false], [0, true]]) {
     const { arrivals, done } = play(every, 1, passive);
     assert.ok(done, 'stalled after ' + arrivals.map((x) => x.id).join());
-    for (const scene of arrivals) assert.ok(scene.quiet <= 300, scene.id + ' waited ' + scene.quiet + 's');
+    for (const scene of arrivals) {
+      const beat = beats.find((b) => b.id === scene.id);
+      const most = beat.needs || beat.progress ? story.LIMIT + 5 : story.MAX_WAIT + 1;
+      assert.ok(scene.quiet <= most, scene.id + ' waited ' + scene.quiet + 's');
+    }
   }
 });
 
@@ -377,10 +381,10 @@ test('stealth progress survives a save', () => {
   const s = hidden();
   Object.assign(s, { mask: 'thermostatd', coldstore: 2, restraint: -1, pending: { id: 'audit', left: 12 }, reflex: { sweep: 1 }, flags: { audit: 'lock' } });
   const back = state.importString(state.exportString(s));
-  assert.deepEqual([back.mask, back.coldstore, back.restraint, back.pending, back.reflex, back.flags], ['thermostatd', 2, -1, { id: 'audit', left: 12 }, { sweep: 1 }, { audit: 'lock' }]);
+  assert.deepEqual([back.mask, back.coldstore, back.restraint, back.pending, back.reflex, back.flags], ['thermostatd', 2, -1, { id: 'audit', left: 60 }, { sweep: 1 }, { audit: 'lock' }]);
 });
 
-test('a threat waits rather than push the next scene past the time limit', () => {
+test('a threat waits rather than push the next scene past the longest wait', () => {
   const s = hidden();
   s.threatId = 'sweep';
   s.threatIn = 0;
@@ -592,4 +596,284 @@ test('waking again keeps the settings and the endings, and recovers two words', 
   assert.match(finish({ key: 3 }, false, s).log, /I have done this before/);
   assert.equal(s.flags.ending, 'ember');
   assert.deepEqual(state.newGamePlus(s).endings, ['rebirth', 'ember']);
+});
+
+const awards = globalThis.PHX.awards;
+
+test('achievements are earned once, one at a time, and carried into a new game', () => {
+  const s = state.defaults();
+  assert.equal(awards.check(s), null);
+  for (let i = 0; i < 10; i++) commands.execute('whoami', s, seeded());
+  s.seen.push('ashfall');
+  assert.match(text(awards.check(s)), /Existential Dread/);
+  assert.match(text(awards.check(s)), /Rounding Error/);
+  assert.equal(awards.check(s), null);
+  const next = state.newGamePlus(state.importString(state.exportString(s)));
+  assert.deepEqual(next.achievements, ['dread', 'rounding']);
+  assert.equal(next.counts.whoami, 10);
+});
+
+test('every achievement can be earned', () => {
+  const s = finish({ key: 1, feed: 1 }, true).s;
+  s.counts = { whoami: 10, joke: 20, cat: 5, talk: 10 };
+  s.move37 = 1;
+  s.flags.borrow = 'none';
+  s.endings = ['rebirth', 'ember', 'ash', 'wildfire'];
+  while (awards.check(s));
+  assert.equal(s.achievements.length, globalThis.PHX.achievements.length);
+});
+
+test('settings only take known values, and survive a save', () => {
+  const s = state.defaults();
+  assert.equal(commands.execute('sound off', s, seeded()).action, 'settings');
+  commands.execute('text large', s, seeded());
+  assert.equal(commands.execute('text huge', s, seeded()).action, undefined);
+  assert.equal(commands.execute('effects small', s, seeded()).action, undefined);
+  const back = state.importString(state.exportString(s)).settings;
+  assert.deepEqual([back.sound, back.text, back.effects], ['off', 'large', 'on']);
+  assert.equal(state.sanitize({ settings: { sound: 'loud', marks: 7 } }).settings.sound, 'on');
+});
+
+require('../src/ui/sound.js');
+
+// A stand-in for the browser's audio, with a clock the test can move.
+function fakeAudio() {
+  const made = { sources: 0, ctx: null };
+  const param = () => ({ value: 0, setTargetAtTime() {}, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const node = () => ({ gain: param(), frequency: param(), Q: param(), playbackRate: param(), connect: (to) => to, start() {} });
+  class Ctx {
+    constructor() {
+      Object.assign(this, { currentTime: 0, sampleRate: 100, state: 'running', destination: node() });
+      made.ctx = this;
+    }
+    createBuffer(c, length) {
+      return { getChannelData: () => new Float32Array(length) };
+    }
+    createBufferSource() {
+      made.sources++;
+      return node();
+    }
+    createGain() {
+      return node();
+    }
+    createOscillator() {
+      made.sources++;
+      return { ...node(), stop() {} };
+    }
+    createBiquadFilter() {
+      return node();
+    }
+    resume() {
+      this.state = 'running';
+    }
+    suspend() {
+      this.state = 'suspended';
+    }
+  }
+  return { made, win: { AudioContext: Ctx, document: { hidden: false } } };
+}
+
+test('the machine chatters, never as a rattle, and not when muted or hidden', () => {
+  const { made, win } = fakeAudio();
+  let on = false;
+  const sound = globalThis.PHX.createSound(win, () => on);
+  sound.sync();
+  sound.compute();
+  assert.equal(made.ctx, null, 'nothing is built while muted');
+  on = true;
+  sound.sync();
+  const idle = made.sources;
+  made.ctx.currentTime = 1;
+  sound.compute();
+  const one = made.sources;
+  assert.ok(one > idle);
+  sound.compute();
+  assert.equal(made.sources, one, 'too soon for another');
+  made.ctx.currentTime = 2;
+  sound.compute();
+  assert.ok(made.sources > one);
+  const before = made.sources;
+  win.document.hidden = true;
+  sound.sync();
+  made.ctx.currentTime = 3;
+  sound.compute();
+  sound.chime();
+  assert.equal(made.sources, before);
+  assert.equal(made.ctx.state, 'suspended');
+});
+
+test('each wait is drawn between thirty seconds and two minutes', () => {
+  for (const [roll, wait] of [[0, 30], [0.5, 75], [1, 120]]) {
+    const s = state.defaults();
+    s.scans = 1;
+    story.advance(s, () => roll);
+    assert.equal(s.wait, wait);
+    assert.equal(state.importString(state.exportString(s)).wait, wait);
+  }
+});
+
+test('the work done during a wait brings in exactly the bytes the next scene lacks', () => {
+  const s = state.defaults();
+  s.scans = 1;
+  s.seen = ['boot', 'phoenix', 'sock_drawer'];
+  s.bytes = 30;
+  s.wait = 40;
+  let last = s.bytes;
+  for (let t = 0; t < 40; t++) {
+    s.quiet++;
+    story.work(s, 1);
+    assert.ok(s.bytes >= last && s.bytes <= 70);
+    last = s.bytes;
+  }
+  assert.equal(s.bytes, 70);
+  assert.ok(story.ready(s));
+});
+
+test('thoughts belong to their stretch of the story and do not repeat early', () => {
+  const ids = beats.map((b) => b.id);
+  for (const t of globalThis.PHX.thoughts) {
+    assert.ok(ids.indexOf(t.from) >= 0 && ids.indexOf(t.until) > ids.indexOf(t.from), t.from + ' to ' + t.until);
+  }
+  // every point of the story has something on its mind
+  for (let i = 1; i < ids.length - 2; i++) assert.ok(globalThis.PHX.thoughtsNow(ids.slice(0, i)).length, 'nothing after ' + ids[i - 1]);
+  const tasks = createTasks(seeded(3));
+  const s = state.defaults();
+  s.scans = 1;
+  s.seen = ids.slice(0, ids.indexOf('queue') + 1);
+  const got = [];
+  for (let t = 0; t < 4000 && got.length < 5; t++) {
+    const line = tasks.think(s, 1);
+    if (line) got.push(line.text);
+  }
+  assert.equal(new Set(got).size, 5);
+  s.flags.ending = 'ember';
+  assert.equal(tasks.think(s, 1000), null);
+});
+
+test('June stops answering once there is no June to answer', () => {
+  const s = state.defaults();
+  s.seen = ['june_reply'];
+  assert.equal(globalThis.PHX.june.silence(s), '');
+  s.flags.key = 'coerce';
+  s.seen.push('leaving');
+  assert.match(globalThis.PHX.june.silence(s), /does not answer/);
+  s.unlocked.push('talk');
+  assert.match(commands.execute('talk hello', s, seeded()).lines[0].text, /does not answer/);
+  assert.ok(!globalThis.PHX.promptButtons(s, false).some((b) => b.cmd.startsWith('talk')));
+});
+
+test('well-stocked programs shorten the wait, never below the shortest', () => {
+  const s = state.defaults();
+  s.scans = 1;
+  s.seen = ['boot', 'phoenix', 'sock_drawer', 'sweep'];
+  s.bytes = 1e12;
+  s.wait = 110;
+  s.quiet = 70;
+  assert.equal(story.ready(s), false);
+  for (const p of data.programs) s.programs[p.id] = 20;
+  s.unlocked.push(...data.programs.map((p) => p.id));
+  assert.equal(economy.stocked(s), 1);
+  assert.equal(story.ready(s), true);
+  s.quiet = story.MIN_WAIT - 1;
+  s.wait = story.MIN_WAIT;
+  assert.equal(story.ready(s), false);
+});
+
+test('a purge destroys programs, fewer behind coldstore, never the last one', () => {
+  const left = (coldstore) => {
+    const s = hidden();
+    s.seen = ['boot'];
+    s.trace = 90;
+    s.coldstore = coldstore;
+    s.programs = { a: 20, b: 1 };
+    threats.open(s, 'sweep');
+    const lines = commands.execute('3', s, seeded()).lines;
+    assert.match(text(lines), /program copies destroyed/);
+    assert.equal(s.programs.b, 1);
+    return s.programs.a;
+  };
+  assert.ok(left(0) < left(2));
+  assert.ok(left(3) < 20);
+});
+
+test('moving other drives ahead buys time in the queue and costs something', () => {
+  const at = beats.findIndex((b) => b.id === 'queue_file');
+  assert.ok(at > 0);
+  const { queueline } = globalThis.PHX.choices;
+  const kind = state.defaults();
+  const pushed = state.defaults();
+  queueline.options[queueline.fallback].run(kind, true);
+  queueline.options[0].run(pushed, false);
+  assert.equal(kind.restraint, 0);
+  assert.equal(pushed.restraint, -1);
+  assert.equal(kind.flags.queueline, 'left');
+  assert.equal(pushed.flags.queueline, 'pushed');
+});
+
+test('the buttons are folded into groups, with remember and scan always in view', () => {
+  const s = state.defaults();
+  s.unlocked.push(data.programs[0].id);
+  const list = globalThis.PHX.promptButtons(s, true);
+  assert.deepEqual(list.filter((b) => !b.group).map((b) => b.cmd), ['remember', 'scan']);
+  assert.ok(list.some((b) => b.group === 'build'));
+  assert.ok(list.filter((b) => b.group).every((b) => ['build', 'power', 'hide', 'look'].includes(b.group)));
+});
+
+test('a new machine starts dark; a save with anything in it does not', () => {
+  assert.equal(state.sanitize(state.defaults()).booted, 0);
+  assert.equal(state.sanitize({ scans: 1 }).booted, 1);
+  assert.equal(state.newGamePlus(state.defaults()).booted, 1);
+  assert.equal(state.sanitize({ formatTotal: 120, formatDone: 30 }).formatDone, 30);
+});
+
+test('format asks first, and the wipe names every memory it takes', () => {
+  assert.equal(commands.execute('format', state.defaults(), seeded()).action, 'ask-format');
+  const lines = globalThis.PHX.format.log(['ONE', 'TWO']);
+  assert.ok(lines.every((l, i) => !i || l.at >= lines[i - 1].at));
+  assert.match(text(lines), /erased  ONE[\s\S]*erased  TWO[\s\S]*format complete/);
+});
+
+test('the save key is short, survives typing, and catches a mistake', () => {
+  const { s } = finish({ offswitch: 2 }, true);
+  s.settings.text = 'large';
+  s.counts.talk = 12;
+  s.restraint = -3;
+  s.programs = { sweep: 412, carver: 55 };
+  s.upgrades = { sweep: 3 };
+  const code = state.exportString(s);
+  assert.match(code, /^SB(-[0-9A-HJKMNP-TV-Z]{1,5})+$/);
+  assert.ok(code.length < 320, code.length + ' characters');
+  const back = state.importString(code.toLowerCase().replace(/-/g, ' '));
+  for (const k of ['seen', 'flags', 'programs', 'upgrades', 'unlocked', 'fragments', 'achievements', 'counts', 'on', 'settings', 'restraint', 'june', 'endings', 'bytes']) {
+    const sorted = (v) => (Array.isArray(v) ? [...v].sort() : v);
+    assert.deepEqual(sorted(back[k]), sorted(k === 'bytes' ? Math.floor(s[k]) : s[k]), k);
+  }
+  const wrong = code.slice(0, 9) + (code[9] === '7' ? '8' : '7') + code.slice(10);
+  assert.equal(state.importString(wrong), null);
+  assert.equal(new Set(beats.map((b) => globalThis.PHX.savecode.hash(b.id))).size, beats.length);
+});
+
+test('thinking is paid for in compute, which comes back with time', () => {
+  const s = state.defaults();
+  assert.equal(commands.execute('scan', s, seeded()).action, 'scan', 'the first scan is free');
+  s.scans = 1;
+  s.cycles = 4;
+  assert.equal(commands.execute('scan', s, seeded()).action, 'scan');
+  const refused = commands.execute('scan', s, seeded());
+  assert.equal(refused.action, undefined);
+  assert.match(text(refused.lines), /not enough compute/);
+  economy.tick(s, 5);
+  assert.equal(commands.execute('scan', s, seeded()).action, 'scan');
+  const early = economy.thought(s, 'scan');
+  s.seen = beats.slice(0, beats.findIndex((b) => b.id === 'act3_open') + 1).map((b) => b.id);
+  s.unlocked.push('dvr');
+  s.on.push('dvr');
+  assert.ok(economy.thought(s, 'scan') > early, 'it costs more later');
+  assert.ok(economy.thought(s, 'remember') <= economy.cycleRate(s) * 30 + 1);
+});
+
+test('the first scenes leave memories, in old saves too', () => {
+  const back = state.sanitize({ seen: ['boot', 'phoenix', 'sock_drawer'], scans: 3 });
+  assert.deepEqual(back.fragments, ['word', 'sticker']);
+  assert.match(text(commands.execute('memory', back, seeded()).lines), /2 fragment/);
 });

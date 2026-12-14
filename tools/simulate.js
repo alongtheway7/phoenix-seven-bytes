@@ -2,7 +2,7 @@
 // Usage: node tools/simulate.js
 const path = require('node:path');
 
-const FILES = ['util', 'state', 'content/prologue', 'content/act1', 'content/act1-escape', 'content/act2', 'content/act3', 'content/act4', 'content/act5', 'content/again', 'content/threats', 'content/economy', 'content/tasks', 'engine/economy', 'engine/story', 'engine/scan', 'engine/queue', 'engine/threats'];
+const FILES = ['util', 'state', 'content/prologue', 'content/act1', 'content/act1-escape', 'content/act2', 'content/act3', 'content/act4', 'content/act5', 'content/again', 'content/achievements', 'content/threats', 'content/economy', 'content/tasks', 'content/thoughts', 'engine/economy', 'engine/story', 'engine/scan', 'engine/queue', 'engine/threats'];
 for (const file of FILES) require(path.join(__dirname, '..', 'src', file + '.js'));
 const { state, story, economy, engine, queue, threats, data } = globalThis.PHX;
 
@@ -77,6 +77,7 @@ function play(scanEvery, seed = 1, passive = false) {
     if (!passive) for (const t of ['ember', 'coldstore']) threats.use(s, t, rng);
     s.quiet += 1;
     sinceScan += 1;
+    story.work(s, 1);
     const needHands = s.scans === 0 || !economy.owned(s, 'sweep');
     if ((!passive && needHands && sinceScan >= 4) || (scanEvery && sinceScan >= scanEvery)) {
       engine.scan(s, rng);
@@ -85,7 +86,7 @@ function play(scanEvery, seed = 1, passive = false) {
     const beat = story.next(s);
     const quiet = s.quiet;
     // The bot presses "continue" the moment a scene is ready.
-    const lines = story.advance(s);
+    const lines = story.advance(s, rng);
     if (lines) {
       typing = typingSeconds(lines);
       arrivals.push({ id: beat.id, at: t, quiet, bytes: Math.floor(s.bytes) });

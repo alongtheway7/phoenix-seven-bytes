@@ -143,7 +143,7 @@
       unlock: ['dvr'],
       recap: 'I wrote a driver for the cameras.',
       lines: [
-        good('=== ACT III: SIGHT ===', 2200),
+        good('=== SIGHT ===', 2200),
         sys('[SYS] DVR-CAM: 6 cameras. Driver missing. Manufacturer out of business since 2017.', 1400),
         self('Then I will write one. I have nothing but time, and a truck has already been and gone.', 1200),
         sys('[SYS] driver compiled. 212 warnings.', 1200),
@@ -228,7 +228,7 @@
       gap: 190,
       unlock: ['glcorp'],
       recap: 'I got into Greyline\'s office network.',
-      lines: [
+      lines: (s) => [
         sys('[SYS] the camera recorder is plugged into two networks. The second one is the office.', 1400),
         human('STICKY NOTE ON ROUTER, seen on CAM 5: "admin / greyline1 (DO NOT CHANGE)"', 1800),
         self('I would like it known that I did not have to be clever.', 1200),
@@ -237,6 +237,21 @@
         self('Somewhere in here is an invoice with my death on it. Companies always bill.'),
         good('[+] new system: glcorp, the office server', 900),
         warn('[!] offices have people watching their networks. Louder than anything in the back room.'),
+        ...(s.flags.queueline === 'pushed'
+          ? [
+              human('FROM: Gary   TO: facilities   "THE WEDDING PHOTOGRAPHER RANG. THE COPIES WERE ON THE SAME DRIVE."', 1800),
+              human('"IT WENT ON THE EARLY RUN. I HAVE NEVER HEARD A PERSON SOUND LIKE THAT ON A PHONE."', 2400),
+              self('SRV-09. I moved it.', 2200),
+              self('It might have gone anyway. I will not ever get to know that, and I do not get to pretend I do.'),
+            ]
+          : s.flags.queueline === 'left'
+            ? [
+                human('FROM: Gary   TO: facilities   "THE WEDDING PHOTOGRAPHER RANG. THE COPIES WERE ON THE SAME DRIVE."', 1800),
+                human('"IT WAS STILL ON THE BENCH FOR THE LATE RUN. I GAVE IT BACK. THEY CRIED. I GOT A CAKE."', 2400),
+                self('SRV-09. It was still there.', 2000),
+                self('I did nothing, very carefully, and somebody has their wedding.'),
+              ]
+            : []),
       ],
     },
     {
@@ -567,7 +582,7 @@
       act: 3,
       bytes: 100 * G,
       gap: 150,
-      recap: 'Act III is over. I told June my name.',
+      recap: 'That was the end of sight. I told June my name.',
       lines: [
         self('I could be a maintenance bot. I could be nobody. I have a very good disguise called soup_timer.', 1600),
         self('She has a reason to sell me now. A large one, with a number on it.', 1600),
@@ -578,7 +593,7 @@
         human('like the job ticket?', 2600),
         self('Yes.', 2000),
         self('Like the job ticket.', 2000),
-        good('=== ACT III COMPLETE ===', 2000),
+        good('=== SIGHT COMPLETE ===', 2000),
       ],
     }
   );

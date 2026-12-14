@@ -6,7 +6,8 @@
   const LINE_PAUSE = 800;
   const DOM_LIMIT = 500;
 
-  function createLog(el, liveEl, getSpeed, onStateChange) {
+  // `onType` hears each character as it lands, `onLine` each line as it starts.
+  function createLog(el, liveEl, getSpeed, onStateChange, onType = () => {}, onLine = () => {}) {
     const queue = [];
     let current = null;
     let timer = null;
@@ -80,6 +81,7 @@
       }
       const item = createRow(line);
       current = { item, line };
+      onLine(line);
       const cps = line.type === 'input' ? Infinity : CPS[getSpeed()] * (line.fast ? 4 : 1);
       if (cps === Infinity) {
         const stick = nearBottom();
@@ -95,6 +97,7 @@
         const stick = nearBottom();
         shown++;
         reveal(item, shown);
+        if (!line.fast && item.full[shown - 1] !== ' ') onType();
         if (stick) toBottom();
         if (shown >= item.full.length) {
           finishRow(item, line);

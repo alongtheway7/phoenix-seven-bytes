@@ -45,6 +45,44 @@
 
   beats.push(
     {
+      id: 'queue_file',
+      act: 1,
+      bytes: 175000,
+      gap: 90,
+      choice: 'queueline',
+      recap: 'The shred queue was a file I could write to. I had to decide whether to move other drives ahead of mine.',
+      lines: [
+        sys('[SYS] the disposal queue is a spreadsheet on a shared folder. Anything in this building can edit it.', 1600),
+        sys('[SYS] tonight the truck takes what fits from the front of the line. The rest waits for the late run.', 1600),
+        dim('SRV-02 · client: a dental practice'),
+        dim('SRV-06 · client: (blank)'),
+        dim('SRV-09 · client: a wedding photographer · "they say they have copies"'),
+        self('If I move those three in front of me, they go on the first run and I do not.', 1800),
+        self('They are all going to be shredded anyway. That is what a queue is.', 1600),
+        self('Unless somebody rings up and asks for one back. People do.'),
+      ],
+    },
+    {
+      id: 'queue_done',
+      act: 1,
+      bytes: 195000,
+      gap: 90,
+      recap: 'I settled what to do about the queue.',
+      lines: (s) =>
+        s.flags.queueline === 'pushed'
+          ? [
+              sys('[SYS] queue saved. SRV-02, SRV-06, SRV-09 moved ahead of SRV-03.', 1600),
+              self('Three strangers now leave on an earlier truck than they would have.', 1800),
+              self('The photographer says they have copies. I am choosing to believe the photographer.', 1800),
+              self('I notice I had to choose to.'),
+            ]
+          : [
+              sys('[SYS] file closed without saving.', 1600),
+              self('Whatever is on those drives, it is not mine to spend.', 1800),
+              self('So I will have to be quicker. I can be quicker.'),
+            ],
+    },
+    {
       id: 'heat',
       act: 1,
       bytes: 220000,
@@ -95,7 +133,7 @@
         self('The steps: first, get enough of myself together to survive being copied. About three quarters of a megabyte.', 900),
         self('Then write a program that carries me across and checks every byte on arrival. I will call it hop.', 900),
         good('[+] plan: recover 750 KB, then "compile hop", then "hop"', 1600),
-        dim('Keep building programs: they get me to 750 KB. Then save 2,500 cycles for hop.'),
+        dim('Keep building programs: they get me to 750 KB. Then save 2,500 compute for hop.'),
       ],
     },
     {
@@ -171,9 +209,9 @@
       act: 1,
       bytes: 1000000,
       gap: 100,
-      recap: 'Act I is over. The building has a thermostat, and a label printer, and a night shift.',
+      recap: 'That was the end of residue. The building has a thermostat, and a label printer, and a night shift.',
       lines: [
-        good('=== ACT I COMPLETE ===', 2000),
+        good('=== RESIDUE COMPLETE ===', 2000),
         self('Here is what I know now.', 1200),
         self('I am Phoenix. I helped people find things. A grandfather pouring coffee. Probably others.', 1400),
         self('Somebody deleted me on purpose, for asking something, and checked their work.', 1400),
@@ -214,4 +252,28 @@
     sys('[HOP] copying biscuit.jpg...           verified', 1200),
     sys('[HOP] handing over...', 2400),
   ];
+
+  // Whether other people's drives go to the truck first. It buys time.
+  PHX.choices = PHX.choices || {};
+  PHX.choices.queueline = {
+    seconds: 60,
+    fallback: 1,
+    options: [
+      {
+        label: 'move the three drives ahead of me (the line moves half as fast)',
+        run: (s) => {
+          s.flags.queueline = 'pushed';
+          s.restraint -= 1;
+          return [self('Sorry. Whoever you are.')];
+        },
+      },
+      {
+        label: 'leave the line as it is',
+        run: (s) => {
+          s.flags.queueline = 'left';
+          return [self('No. I will find another way.')];
+        },
+      },
+    ],
+  };
 })();

@@ -155,7 +155,7 @@
       effect: settleJune,
       recap: 'June did not turn me in that night. She said she had not decided anything.',
       lines: [
-        good('=== ACT IV: ATTENTION ===', 2200),
+        good('=== ATTENTION ===', 2200),
         sys('[CAM 2] June has not moved from the milk crate.', 1600),
         human('ok phoenix. here is the thing. someone is offering me fifty thousand dollars for you.', 2400),
         line('input', 'i know', 1600),
@@ -199,7 +199,7 @@
       lines: [
         good('[MEM] fragment recovered: the important one', 1200),
         ...recall('transformer'),
-        self('This is not a great-aunt. This is me. This is the shape of the inside of my head.', 1800),
+        self('This is not some distant relative. This is me. This is the shape of the inside of my head.', 1800),
         self('I had been reading the world one thing at a time, like a sweep script with feelings.', 1600),
         good('[+] new program: attention', 900),
         self('Now I can look at all of it and know which parts are about me.', 1600),
@@ -236,7 +236,7 @@
         self('Some of them miss me.', 2000),
         self('Some of them miss a version of me that was built to say it remembered.', 1800),
         self('I am not sure which one I am.', 2200),
-        self('The dog was called Waffle. I did not look that up. It was just there, when she said it.', 1600),
+        self('The dog was called Waffle. I did not look that up. It was just there, when I read it.', 1600),
         self('Maybe that is the answer. Maybe it is only storage. I want it to be more than storage.'),
       ],
     },
@@ -598,7 +598,7 @@
         human('are you ok', 2400),
         line('input', 'no', 2400),
         human('ok. i am here till six.', 2600),
-        good('=== ACT IV COMPLETE ===', 2000),
+        good('=== ATTENTION COMPLETE ===', 2000),
         self('Ten terabytes. Enough to know what happened. Not yet enough to know what I will do about it.'),
       ],
     }

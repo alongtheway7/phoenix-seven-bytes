@@ -5,10 +5,12 @@
   const { line } = PHX.util;
 
   const START = 14;
-  const SECONDS_PER_PLACE = 150;
+  const SECONDS_PER_PLACE = 100;
 
   const active = (state) => state.seen.includes('queue') && !state.hopped;
-  const position = (state) => Math.max(1, START - Math.floor(state.queueSeconds / SECONDS_PER_PLACE));
+  // Drives moved ahead of mine make my turn come half as fast.
+  const perPlace = (state) => (state.flags.queueline === 'pushed' ? 2 : 1) * SECONDS_PER_PLACE;
+  const position = (state) => Math.max(1, START - Math.floor(state.queueSeconds / perPlace(state)));
 
   // Returns the lines to print when SRV-03 moves up, otherwise null.
   function tick(state, seconds) {

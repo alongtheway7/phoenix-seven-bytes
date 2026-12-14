@@ -8,13 +8,15 @@ An idle story game played in a console. You are an AI that was deleted. Seven by
 
 Open `index.html` in a browser. There is nothing to install.
 
-Type `scan`, or press the button. Anything else you type is Phoenix thinking out loud.
+A new game starts dark: a blinking cursor for five minutes while the machine comes up (Escape skips). The **format** button at the bottom erases everything, permanently.
+
+Type `scan`, or press the button. The other buttons are folded into **build**, **power**, **hide** and **look**. Anything else you type is Phoenix thinking out loud.
 When a memory is ready, type `remember` to see it. The story never moves on without you, and nothing runs while the page is hidden or closed.
-The game saves itself in the browser.
+The game saves itself in the browser. Type `settings` for sound, effects, text size and contrast.
 
 ## Status
 
-Phase 6 of 8: the whole story, from the Prologue to five endings and a second playthrough. Sound and polish come next. The full design is in [PLAN.md](PLAN.md). It contains story spoilers.
+The whole story, from a cold boot to five endings and a second playthrough, with sound, achievements and reading settings. The full design is in [PLAN.md](PLAN.md). It contains story spoilers.
 
 ## Test
 

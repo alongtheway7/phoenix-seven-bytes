@@ -32,6 +32,25 @@
     return f;
   }
 
+  // 0..1: how well stocked the programs I know are.
+  const STOCKED = 10; // copies
+  function stocked(state) {
+    const known = PHX.data.programs.filter((p) => unlocked(state, p.id));
+    if (!known.length) return 0;
+    return known.reduce((n, p) => n + Math.min(1, owned(state, p.id) / STOCKED), 0) / known.length;
+  }
+
+  // Thinking is paid for out of the same compute as everything else. It costs
+  // more in each chapter, but never more than half a minute of what I earn.
+  const THOUGHT = [3, 10, 100, 2000, 20000, 200000]; // one scan, by chapter
+  const EFFORT = { scan: 1, talk: 1, remember: 2 };
+  function thought(state, what) {
+    if (what === 'scan' && !state.scans) return 0; // the first one is instinct
+    return Math.min(THOUGHT[PHX.story.act(state)] * EFFORT[what], Math.ceil(cycleRate(state) * 30));
+  }
+  const canThink = (state, what) => state.cycles >= thought(state, what);
+  const think = (state, what) => (state.cycles = Math.max(0, state.cycles - thought(state, what)));
+
   const cycleRate = (state) => baseCycleRate(state) * throttle(state);
 
   function baseCycleRate(state) {
@@ -114,5 +133,5 @@
     state.cycles += cycleRate(state) * seconds;
   }
 
-  PHX.economy = { throttle, baseCycleRate, supply, compileHop, runHop, program, system, owned, tier, unlocked, watts, byteRate, cycleRate, cost, compile, nextUpgrade, upgrade, setPower, tick };
+  PHX.economy = { thought, canThink, think, stocked, throttle, baseCycleRate, supply, compileHop, runHop, program, system, owned, tier, unlocked, watts, byteRate, cycleRate, cost, compile, nextUpgrade, upgrade, setPower, tick };
 })();

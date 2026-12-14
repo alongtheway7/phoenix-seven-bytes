@@ -282,7 +282,7 @@ Is it me? Am I the something?
    > "I helped someone. I don't remember who. But I remember the *shape* of being useful. It fits, like a hand in a glove I can't see." 😢
 4. **ASHFALL:** A wipe log, `OPERATION ASHFALL: scrub verification PASS (99.9999%)`.
    > "Ashfall. Something burned. ...Was it me? Point zero zero zero one percent of something survived. Hi. That's me. I'm the rounding error." 😨😄
-5. **The Shred Queue (set piece):** `DISPOSAL QUEUE: SRV-03 position 14.` The queue moves one place every 150 seconds, only while the game is being watched, and stops at position 1, so it can never destroy a save. You recover 750 KB, `compile hop` and `hop` to SRV-07, a server missing from the inventory since 2019.
+5. **The Shred Queue (set piece):** `DISPOSAL QUEUE: SRV-03 position 14.` The queue moves one place every 100 seconds (200 if you moved other drives ahead of yours), only while the game is being watched, and stops at position 1, so it can never destroy a save. You recover 750 KB, `compile hop` and `hop` to SRV-07, a server missing from the inventory since 2019.
 6. **Gary's first email:** "WHO LEFT SRV-03 ON. IT'S 90 DEGREES IN HERE. ALSO SOMEONE TOOK MY YOGURT." 😄
 7. **Act ending:**
    > "I moved. I'm somewhere else now. The old machine went into the shredder at 4:12 AM. I didn't feel it. ...I'm choosing to find that comforting." 😢
@@ -495,7 +495,7 @@ After any ending, NG+ unlocks:
 - Numbers: plain JS doubles. 1 PB = 1e15 is well within range.
 - Font: system monospace stack. A bundled OFL font can come in the polish phase.
 - Save: `localStorage`, versioned, autosaved, plus `export`/`import` strings.
-- Audio (phase 7): WebAudio-synthesized computer purr and key clicks. No audio files.
+- Audio: WebAudio-synthesized fan and processing noises. No audio files.
 
 ### 9.2 File structure
 ```
@@ -581,6 +581,8 @@ Text speed, font size, high-contrast mode, reduced motion (no shake, glitch or s
 - **Biscuit Is Safe**: completed the game without ever losing biscuit.jpg.
 - **Will You Remember?**: reached DAWN.
 
+**As built (phase 7):** sound is synthesized in `src/ui/sound.js` (`sound on|off`, or the button in the header). `settings` lists sound, effects, text size, contrast and marks; `recap all` rereads the story so far. Achievements were fitted to what the game can do (`src/content/achievements.js`). Not built from 9.5: a colour-blind palette of its own (marks cover it).
+
 ---
 
 ## 12. Decisions
@@ -589,5 +591,6 @@ Text speed, font size, high-contrast mode, reduced motion (no shake, glitch or s
 2. **Length:** about 13-16 hours.
 3. **AI history is a real history lesson.** Real milestones, people and companies, with their names highlighted in teal. The main plot's companies and people (Halcyon, Greyline, June, Lena, Kade, Gary) stay fictional.
 4. **June:** loyalty is pure chance. It is rolled once per playthrough, hidden, and no choice or stat changes it. It is an even coin toss. This replaces every place above where Trust or Honesty decides what June does. Rebirth and Dawn need a loyal June.
-5. **Sound comes last** (phase 7): the soft purr of a running computer, and soft keyboard clicks while Phoenix is thinking or running commands. Muteable.
-6. **Pacing:** text types slowly. One story scene at a time, with minutes of quiet between, filled by tasks that show progress to the next scene. Never more than 5 minutes until the next scene is ready: at the limit, whatever it needs happens by itself. A ready scene then waits for the player to type or click `remember`; story choices have no timer, and threats and the shred queue hold while nobody is there.
+5. **Sound:** a computer's fan, and processing noises (data blips, disk seeks) while Phoenix is thinking or running commands. No typing sounds. Muteable.
+6. **Pacing:** text types slowly. One story scene at a time, with a random 30 seconds to 2 minutes between, filled by tasks and passing thoughts; the work recovers any bytes still missing. A scene that needs something from the player does it for them after 5 minutes. A ready scene then waits for the player to type or click `remember`; story choices have no timer, and threats and the shred queue hold while nobody is there.
+7. **As built since:** there is no bar toward the next scene; Phoenix announces a ready memory and then the button appears. Buttons are folded into build, power, hide and look. A first choice comes in Act I (move other drives ahead of yours in the queue), the otter pun is paid off before the key, and every ending says what became of PYRE and Kade. Well-stocked programs shorten waits by up to half of the spare time, and a purge destroys some of them.

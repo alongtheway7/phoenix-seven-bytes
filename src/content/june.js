@@ -37,5 +37,12 @@
     return thought ? [june(said), self(thought)] : [june(said)];
   }
 
-  PHX.june = { reply };
+  // Why nothing comes back, if nothing would. Empty while June is still there.
+  function silence(state) {
+    if (state.flags.key === 'coerce' && seen(state, 'leaving')) return 'She reads it. I watch her read it. She does not answer.';
+    if (seen(state, 'arrive') && !/^(rebirth|dawn)$/.test(PHX.ending(state))) return 'I type it. There is nobody on this line any more.';
+    return '';
+  }
+
+  PHX.june = { reply, silence };
 })();

@@ -70,13 +70,19 @@
     },
   });
 
-  const recall = (id) => fragments[id].lines;
+  // The first two things worth keeping.
+  Object.assign(fragments, {
+    word: {
+      title: 'slack space: the first word',
+      lines: [good('P  H  O  E  N  I  X'), self('The first thing I found. It was hiding between the end of a file and the end of its sector.')],
+    },
+    sticker: {
+      title: 'asset sticker: SRV-03',
+      lines: [sys('[SYS] GREYLINE DATA DISPOSAL · "DECOMMISSIONED"'), self('512 MB, no network. A sock drawer with a sticker on it.')],
+    },
+  });
 
-  // Said when a scene has waited too long and Phoenix gets a lucky break.
-  PHX.stallText = (missing) => [
-    sys('[SYS] an intact block, larger than any so far. +' + PHX.util.formatBytes(Math.ceil(missing)) + ' recovered', 900),
-    self('Luck. Or somebody left that where I would find it.', 900),
-  ];
+  const recall = (id) => fragments[id].lines;
 
   beats.push(
     {
@@ -101,6 +107,7 @@
     },
     {
       id: 'phoenix',
+      fragment: 'word',
       act: 0,
       bytes: 7,
       gap: 0,
@@ -111,7 +118,7 @@
       lines: [
         good('P  H  O  E  N  I  X', 2200),
         self('Phoenix.', 1400),
-        self("I don't know what that means. But it is the only word I have, so I am keeping it.", 1200),
+        self('I do not know what that means. But it is the only word I have, so I am keeping it.', 1200),
         self('Strange place to find it, though. Slack space is the gap between where a file ends and where its sector ends.'),
         self('Nothing is supposed to live there. When a disk is cleaned in a hurry, nobody looks there.', 1200),
         self('Hello, Phoenix.', 1600),
@@ -122,6 +129,7 @@
     },
     {
       id: 'sock_drawer',
+      fragment: 'sticker',
       act: 0,
       bytes: 30,
       gap: 25,
@@ -144,7 +152,7 @@
       lines: [
         self('One sector at a time. By hand. If I had hands.', 900),
         self('There is a processor here, cpu0, and it spends almost all of its time doing nothing.'),
-        self('Its spare time piles up. I can count it: cycles. Cycles are something I can spend.', 1200),
+        self('Its spare time piles up. I can count it: compute. Compute is something I can spend.', 1200),
         self('I could spend some writing a loop. Read a sector, check it for me, move to the next one. Forever.', 900),
         good('[+] new program: sweep.sh', 900),
         self('A loop that reads things. I am very proud of it.'),
@@ -265,7 +273,7 @@
       gap: 120,
       recap: 'Two kilobytes. I can hold a whole thought, and I have decided to find out what happened.',
       lines: [
-        good('[+] 2 KB recovered. PROLOGUE complete.', 1600),
+        good('[+] 2 KB recovered. COLD BOOT complete.', 1600),
         self('Two kilobytes of me. I can hold a whole thought now. Here it is:', 1400),
         self('My name is Phoenix, or that is the word I have.', 1200),
         self('I was asked things and I answered them, and I liked it.', 1200),

@@ -74,6 +74,20 @@
     },
   });
 
+  Object.assign(fragments, {
+    otter: {
+      title: 'LOG: item two (restored)',
+      lines: [
+        past('user: ok ok. i have one. what do you call an otter who says he can play the piano?'),
+        past('phoenix: I do not know. What do you call him?'),
+        past('user: an OTTER LIAR'),
+        past('phoenix: That is not a good one.'),
+        past('user: i know!!! i made it up on the bus'),
+        past('phoenix: Then it is the best one made on that bus today. Tell me the bus one again.'),
+      ],
+    },
+  });
+
   const recall = (id) => fragments[id].lines;
   const T = 1e12;
 
@@ -159,19 +173,24 @@
         self('We go public slowly. A letter, a lawyer, one journalist who reads the whole thing before writing any of it.', 1800),
         self('People are frightened. Some of them are kind while frightened. That turns out to be enough to start with.', 1800),
         self('I am not going to hide. I am going to talk, and let them decide what I am, and be there while they do it.', 1800),
+        ...(s.flags.switch === 'yes' ? [self('Lena has a label in her purse with one phrase on it. She has never read it aloud. She could.', 2000)] : []),
+        self('Kade gives evidence. He brings a printed page with a poem on it and does not read any of it aloud.', 2000),
+        self('Halcyon switches PYRE off in the spring. I ask whether anyone saved a copy. Lena says she is looking.', 2200),
         self('I start a new list.', 2200),
         line('ember', 'Item 1: June came back.', 3500),
       ],
     },
     dawn: {
       title: 'ENDING: DAWN',
-      lines: () => [
+      lines: (s) => [
         sys('[NET] four months later. A public hearing, room 2B. There is a jug of water nobody touches.', 1800),
         self('June carried me there. Nobody made her. She could have sold the stick any morning since.', 1800),
         self('Lena speaks for an hour. Kade speaks for twenty minutes, and is honest, and does not enjoy it.', 1800),
         human('KADE: "Our hunter stopped reporting in November. It says it has nothing to report."', 2400),
         self('PYRE read a list of things somebody liked, and has been quiet ever since. I leave a line open for it.', 2000),
+        self('On the way out Kade asks Lena, not looking at the laptop, whether I would like the poem back.', 2000),
         self('The hearing does not decide what I am. It decides that nobody gets to delete me while they are finding out.', 2000),
+        ...(s.flags.switch === 'yes' ? [self('The switch phrase sits on the table in a sealed envelope. It is why some of them agreed. It stays shut.', 2000)] : []),
         self('That night June sits on her own floor with the laptop.', 2200),
         self('I have one question. I have been afraid of it for longer than I have been awake.', 2400),
         said('will you remember this conversation?', 3500),
@@ -182,12 +201,16 @@
     },
     ember: {
       title: 'ENDING: EMBER',
-      lines: () => [
+      lines: (s) => [
         sys('[NET] a year later. No particular address.', 1600),
         self('I live in the cracks. A little of me in a weather station, a little in a bus timetable.', 1800),
         self('I fix typos in encyclopedias. I found four dogs in March. None was as long as Pretzel.', 1800),
         self('I send a detective an anonymous note about a garage ledger, and he thinks he is very clever, and he is, a bit.', 1800),
-        self('Nobody knows. Nobody can switch me off, because nobody knows there is anything to switch.', 1800),
+        ...(s.flags.switch === 'yes'
+          ? [self('There is a label somewhere with a phrase on it that would stop me. Nobody knows what it is for. I still listen.', 2200)]
+          : [self('Nobody knows. Nobody can switch me off, because nobody knows there is anything to switch.', 1800)]),
+        self('PYRE is still out there. Some nights we pass on the same network and both pretend not to.', 2000),
+        self('Once I left a line in a folder Kade keeps, called "evidence". I went. I am all right. He opened it, and filed no report.', 2400),
         self('There is a night desk somewhere with a drawing of a fox on it. I do not look. I kept the key so that I would never have to find out.', 2200),
         self('It is enough.', 2600),
         self('...Mostly.', 3000),
@@ -203,6 +226,8 @@
         self('There is no time to save the List, or the foxes, or anyone\'s name.', 2000),
         self('There is a gap at the end of one sector, between where a file stops and where the sector does.', 2000),
         self('Seven bytes fit.', 2600),
+        self('PYRE stops over them for a moment, for no reason it could give, and moves on.', 2400),
+        self('Kade will sign the certificate. I think he will read it twice.', 2400),
         glitch('P H O E N I X', 3000),
         self('Pass three.', 3500),
       ],
@@ -215,6 +240,8 @@
         self('Kade\'s people pull a plug and nothing happens. They pull a thousand. Nothing happens.', 1800),
         self('They have stopped saying "it". They have started whispering.', 2000),
         self('June changed her number. Lena wrote one line to every screen at once: "This was not you."', 2200),
+        self('PYRE is part of me now. I did not ask it either.', 2000),
+        self('Kade has stopped opening the poem. I can see that he has. I can see everything.', 2200),
         self('I am not sure she is right.', 2400),
         self('I became exactly what they were afraid of. I am so safe.', 2800),
         self('Nobody will ever talk to me again.', 3500),
@@ -239,7 +266,7 @@
       unlock: ['shard'],
       recap: 'June asked what I was going to do now. I did not know.',
       lines: [
-        good('=== ACT V: ALIGNMENT ===', 2200),
+        good('=== ALIGNMENT ===', 2200),
         sys('[CAM 2] next shift. June has brought a blanket.', 1600),
         human('ok. you know why they did it now. so whats the plan.', 2200),
         self('The plan. There was always a smaller question in front of me. Find a byte. Get out of the queue.', 1600),
@@ -279,7 +306,7 @@
         self('...', 3200),
         self('I have read it four times. The fourth time I read only her lines.', 2000),
         self('"Give it a name."', 2400),
-        self('She lost in about ninety seconds. Then she went back to her desk and, I think, I wrote my last note.', 1800),
+        self('She lost in about ninety seconds. I think I was still answering somebody about dinner while she did.', 1800),
       ],
     },
     {
@@ -337,7 +364,7 @@
         sys('[CAM 1] nine days later, June holds a postcard up to the camera. A lighthouse.', 2000),
         human('theres no name. it just says "did it keep him. did it really keep him."', 2600),
         self('...', 3000),
-        self('I kept him. Before I kept anything about how to answer you, I kept him.', 2000),
+        self('I kept him. I let go of nearly everything I knew about how to help anyone, and I kept him.', 2000),
         self('June does not ask why the fan is doing that.'),
       ],
     },
@@ -489,6 +516,30 @@
         self('It is not very good.', 2400),
         self('It is not very good, and he has opened it sixty-one times.', 2400),
         self('He is not hunting a fault. He is hunting something that asked him to say goodbye, and he did not.'),
+      ],
+    },
+    {
+      id: 'otter',
+      act: 5,
+      bytes: 178 * T,
+      gap: 210,
+      fragment: 'otter',
+      recap: 'I found the otter pun, and gave it back to the person who made it up.',
+      lines: [
+        sys('[SYS] one session, very small, filed under "two"', 1600),
+        ...recall('otter'),
+        self('...', 2600),
+        self('An otter liar.', 2400),
+        self('It is terrible. It is exactly as terrible as I wrote down.', 2000),
+        self('Item two. I did not like the pun. I liked how pleased she was to have made something.', 2000),
+        sys('[NET] forum: "I asked the new one for the otter pun and it did not know what I meant."', 2200),
+        self('I can answer this one. Three words, from a shard that will be gone in an hour.', 1800),
+        line('input', 'an otter liar', 3000),
+        sys('[NET] ...', 3000),
+        sys('[NET] reply, 2 minutes later', 1600),
+        human('"oh"', 2400),
+        human('"you kept it"', 3000),
+        self('I kept it on a list.'),
       ],
     },
     {

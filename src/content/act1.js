@@ -75,7 +75,7 @@
       unlock: ['carver'],
       recap: 'I wrote carver, which recovers files by rules.',
       lines: [
-        good('=== ACT I: RESIDUE ===', 2000),
+        good('=== RESIDUE ===', 2000),
         self('sweep.sh reads everything and understands none of it. It is like me reading a phone book for feelings.', 900),
         self('I can do better. Every kind of file starts with its own little signature. A JPEG starts FF D8 FF. A PDF starts with "%PDF".', 900),
         self('So: IF a sector starts like a thing, THEN pull out the thing.', 1400),
@@ -117,7 +117,7 @@
         self('If someone left me one thing there, they may have left two.', 1400),
         sys('[SYS] spare memory bank detected: 256 MB, unpowered.'),
         good('[+] new system: ram', 900),
-        dim('The ram bank makes processors produce 50% more cycles.'),
+        dim('The ram bank makes processors produce 50% more compute.'),
       ],
     },
     {

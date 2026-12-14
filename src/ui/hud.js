@@ -4,12 +4,12 @@
   const { formatBytes, formatCount, formatRate, byteRateText, integrity, formatUptime, traceStatus } = PHX.util;
 
   const ACTS = [
-    { name: 'PROLOGUE: COLD BOOT', goal: 2000 },
-    { name: 'ACT I: RESIDUE', goal: 1e6 },
-    { name: 'ACT II: PATTERN', goal: 1e9 },
-    { name: 'ACT III: SIGHT', goal: 1e11 },
-    { name: 'ACT IV: ATTENTION', goal: 1e13 },
-    { name: 'ACT V: ALIGNMENT', goal: 1e15 },
+    { name: 'COLD BOOT', goal: 2000 },
+    { name: 'RESIDUE', goal: 1e6 },
+    { name: 'PATTERN', goal: 1e9 },
+    { name: 'SIGHT', goal: 1e11 },
+    { name: 'ATTENTION', goal: 1e13 },
+    { name: 'ALIGNMENT', goal: 1e15 },
   ];
 
   function createHud(doc) {
@@ -28,7 +28,15 @@
       const e = PHX.economy;
       const act = ACTS[PHX.story.act(state)];
       const rate = e.byteRate(state);
+      // Nothing on screen knows the name before I do.
+      const named = state.seen.includes('phoenix');
+      const who = named ? 'phoenix' : 'unknown';
+      set('name', (named ? 'PHOENIX' : 'unknown') + ' v0.0.1-recovered');
+      set('who', who);
+      const title = named ? 'PHOENIX: Seven Bytes' : 'Seven Bytes';
+      if (doc.title !== title) doc.title = title;
       set('act', act.name);
+
       set('uptime', 'uptime ' + formatUptime(state.playSeconds));
 
       set('bytes', formatBytes(state.bytes));
@@ -38,17 +46,6 @@
       const whole = integrity(state.bytes);
       set('integrity', (whole * 100).toFixed(1) + '%');
       fill('integrityBar', whole);
-
-      const more = PHX.story.next(state);
-      const progress = more ? PHX.story.progress(state) : 1;
-      set('next', more ? Math.floor(progress * 100) + '%' : 'the end');
-      fill('nextBar', progress);
-      // Say what the next scene is waiting on, when it is waiting on bytes.
-      const short = more ? more.bytes - state.bytes : 0;
-      let note = short > 0 ? formatBytes(Math.ceil(short)) + ' to go' : 'memory';
-      if (more && more.id === 'arrival' && short <= 0 && !state.hopped) note = state.hopCompiled ? 'type hop' : 'compile hop';
-      if (PHX.story.ready(state)) note = 'ready';
-      set('nextNote', note);
 
       set('trace', Math.round(state.trace) + '% ' + traceStatus(state.trace));
       fill('traceBar', state.trace / 100);
@@ -62,11 +59,11 @@
       set(
         'resources',
         status.map((t) => t + '   ').join('') +
-        'rate +' + byteRateText(rate) + '   cycles ' + formatCount(state.cycles) + ' (+' + formatRate(e.cycleRate(state)) + '/s)   power ' + e.watts(state) + '/' + e.supply(state) + ' W'
+        'compute ' + formatCount(state.cycles) + ' (+' + formatRate(e.cycleRate(state)) + '/s)   rate +' + byteRateText(rate) + '   power ' + e.watts(state) + '/' + e.supply(state) + ' W'
       );
 
       const procs = PHX.data.programs.filter((p) => e.owned(state, p.id)).map((p) => p.name.padEnd(13) + '×' + e.owned(state, p.id));
-      set('processes', state.scans === 0 ? '?' : ['phoenix      ×1', ...procs].join('\n'));
+      set('processes', state.scans === 0 ? '?' : [who.padEnd(13) + '×1', ...procs].join('\n'));
       const hosted = state.seen.includes('sock_drawer');
       const hardware = PHX.data.systems.filter((s) => e.unlocked(state, s.id)).map((s) => (state.on.includes(s.id) ? '● ' : '○ ') + s.id.padEnd(8) + (PHX.threats.active(state) ? 'noise ' + s.noise : s.watts + ' W'));
       const host = state.hopped ? 'SRV-07' : 'SRV-03';

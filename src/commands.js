@@ -37,13 +37,16 @@
       'upgrade <p>       make a program better',
       'systems           hardware and power',
       'power <s> on|off  switch hardware',
-      'recap             the story so far',
+      'recap [all]       the story so far',
       'memory [n]        reread what I have recovered',
       'status            how much of me there is',
       'whoami            a fair question',
       'joke              I used to know some',
       'speed <x>         text speed: slow, normal, fast, instant',
-      'save / export / import <str> / clear / reset',
+      'settings          sound, effects, text size, contrast, marks',
+      'achievements      things I have managed',
+      'save / export / import <str> / clear / format',
+      'compute: earned every second. scanning, building and remembering spend it.',
     ];
     if (state.fragments.includes('biscuit')) rows.splice(8, 0, 'cat biscuit.jpg');
     if (state.flags.ending) rows.splice(2, 0, 'again             wake up once more, from the beginning');
@@ -82,14 +85,46 @@
     return [sys('[MEM] ' + all[id].title), ...all[id].lines.map((l) => line(l.type, l.text))];
   }
 
-  function recap(state) {
+  const bump = (state, key) => (state.counts[key] = (state.counts[key] || 0) + 1);
+
+  const SETTING_HELP = {
+    sound: 'the purr and the keys',
+    effects: 'screen glow, flicker and alarms',
+    text: 'text size',
+    contrast: 'brighter colours',
+    marks: 'symbols, not just colour',
+  };
+
+  function settings(state) {
+    return [
+      sys('[SYS] how I look and sound:'),
+      ...Object.entries(SETTING_HELP).map(([key, about]) => dim('  ' + (key + ' ' + PHX.state.SETTINGS[key].join('|')).padEnd(28) + 'now ' + state.settings[key] + ' · ' + about)),
+      dim('  speed ' + PHX.state.SPEEDS.join('|') + '   now ' + state.settings.speed),
+    ];
+  }
+
+  function setting(state, key, value) {
+    if (!PHX.state.SETTINGS[key].includes(value)) return { lines: [dim(key + ' is "' + state.settings[key] + '". Options: ' + PHX.state.SETTINGS[key].join(', '))] };
+    state.settings[key] = value;
+    return { lines: [self('Yes. ' + key + ' ' + value + '.')], action: 'settings' };
+  }
+
+  function achievements(state) {
+    const got = PHX.achievements.filter((a) => state.achievements.includes(a.id));
+    return [
+      sys('[SYS] achievements: ' + got.length + ' of ' + PHX.achievements.length),
+      ...got.map((a) => dim('  * ' + a.name + ': ' + a.desc)),
+      ...(got.length < PHX.achievements.length ? [dim('  ' + (PHX.achievements.length - got.length) + ' still to find.')] : []),
+    ];
+  }
+
+  function recap(state, all) {
     const done = PHX.story.recaps(state);
     if (!done.length) return [self('There is no story yet. I only just started.')];
-    const pct = Math.floor(PHX.story.progress(state) * 100);
     return [
-      sys('[SYS] the story so far:'),
-      ...done.slice(-6).map((r) => dim('  - ' + r)),
-      sys(PHX.story.next(state) ? '[SYS] next memory: ' + pct + '%' : '[SYS] the story is told. "again" starts it over.'),
+      sys('[SYS] what I have discovered so far:'),
+      ...done.slice(all ? 0 : -6).map((r) => dim('  - ' + r)),
+      sys(PHX.story.next(state) ? '[SYS] there is more to remember.' : '[SYS] the story is told. "again" starts it over.'),
     ];
   }
 
@@ -97,7 +132,7 @@
     const e = PHX.economy;
     return [
       sys('[SYS] recovered: ' + formatBytes(state.bytes) + ' (+' + byteRateText(e.byteRate(state)) + ') · integrity ' + (integrity(state.bytes) * 100).toFixed(1) + '%'),
-      sys('[SYS] cycles: ' + formatCount(state.cycles) + ' (+' + formatRate(e.cycleRate(state)) + '/s) · power ' + e.watts(state) + '/' + e.supply(state) + ' W'),
+      sys('[SYS] compute: ' + formatCount(state.cycles) + ' (+' + formatRate(e.cycleRate(state)) + '/s) · power ' + e.watts(state) + '/' + e.supply(state) + ' W'),
       sys('[SYS] memories: ' + state.fragments.length + ' · uptime ' + formatUptime(state.playSeconds) + ' · trace ' + Math.round(state.trace) + '% (' + traceStatus(state.trace) + ')'),
     ];
   }
@@ -106,13 +141,13 @@
     const e = PHX.economy;
     const have = PHX.data.programs.filter((p) => e.unlocked(state, p.id));
     if (!have.length) return [self('I have no programs yet. I should keep scanning.')];
-    const rows = [sys('[SYS] cycles: ' + formatCount(state.cycles))];
+    const rows = [sys('[SYS] compute: ' + formatCount(state.cycles)), dim('  Ten copies of each program I know brings memories twice as fast.')];
     for (const p of have) {
       const n = e.owned(state, p.id);
       const each = p.rate * 2 ** e.tier(state, p.id);
-      rows.push(dim('  ' + p.name + ' ×' + n + ' · ' + byteRateText(each) + ' each · next copy ' + formatCount(e.cost(p, n)) + ' cycles · ' + p.desc));
+      rows.push(dim('  ' + p.name + ' ×' + n + ' · ' + byteRateText(each) + ' each · next copy ' + formatCount(e.cost(p, n)) + ' compute · ' + p.desc));
       const u = p.upgrades[e.tier(state, p.id)];
-      if (u) rows.push(dim('      upgrade: "' + u.name + '" (×2) · ' + (n >= u.need ? formatCount(u.cost) + ' cycles' : 'needs ' + u.need + ' copies')));
+      if (u) rows.push(dim('      upgrade: "' + u.name + '" (×2) · ' + (n >= u.need ? formatCount(u.cost) + ' compute' : 'needs ' + u.need + ' copies')));
     }
     return rows;
   }
@@ -133,7 +168,7 @@
       case 'ok': return [good('[+] compiled hop. When I am ready: "hop".')];
       case 'done': return [dim('hop is already compiled')];
       case 'bytes': return [warn('[!] not enough of me to survive the copy: ' + formatBytes(bytes - state.bytes) + ' to go')];
-      case 'cycles': return [warn('[!] not enough cycles: hop needs ' + formatCount(cost))];
+      case 'cycles': return [warn('[!] not enough compute: hop needs ' + formatCount(cost))];
       default: return [self('I do not know how to write that. Not yet.')];
     }
   }
@@ -151,7 +186,7 @@
     mask: (s) => 'now running as "' + s.mask + '"',
     logwipe: () => 'footprints scrubbed. Trace down.',
     decoy: () => 'decoy running. It looks more like me than I do.',
-    coldstore: (s) => 'coldstore tier ' + s.coldstore + ': ' + PHX.threats.PROTECT[s.coldstore] * 100 + '% of me is now safe from a purge',
+    coldstore: (s) => 'coldstore tier ' + s.coldstore + ': ' + PHX.threats.PROTECT[s.coldstore] * 100 + '% of me, programs too, is now safe from a purge',
     ember: () => 'ember is burning. A power cut cannot slow me now.',
   };
 
@@ -159,7 +194,7 @@
     switch (PHX.threats.use(state, name, rng)) {
       case 'ok': return [good('[+] ' + TOOL_DONE[name](state))];
       case 'have': return [dim(name + ' is already in place')];
-      case 'cycles': return [warn('[!] not enough cycles: ' + name + ' needs ' + formatCount(PHX.threats.costs[name](state)))];
+      case 'cycles': return [warn('[!] not enough compute: ' + name + ' needs ' + formatCount(PHX.threats.costs[name](state)))];
       default: return [self('I do not know how to do that. Not yet.')];
     }
   }
@@ -180,11 +215,26 @@
     return [self('New habit: ' + def.name + ', ' + def.options[index].label + '.')];
   }
 
+  // Not enough to think with yet: says how long until there is.
+  function spent(state, what) {
+    const e = PHX.economy;
+    const need = e.thought(state, what);
+    const wait = Math.max(1, Math.ceil((need - state.cycles) / Math.max(0.01, e.cycleRate(state))));
+    return [
+      warn('[!] not enough compute: needs ' + formatCount(need) + ', have ' + formatCount(state.cycles) + '. about ' + wait + 's'),
+      self('I have spent it all. I have to wait for more to pile up.'),
+    ];
+  }
+
   // The story waits to be asked.
   function carryOn(state) {
     if (!PHX.story.next(state)) return { lines: [self('There is nothing more to remember. Not yet.')] };
     if (state.pending) return { lines: [self('I have a choice to make first.')] };
-    if (!PHX.story.ready(state)) return { lines: [self('Not yet. The next memory is ' + Math.floor(PHX.story.progress(state) * 100) + '% there.')] };
+    if (!PHX.story.ready(state)) return { lines: [self('Not yet. Something is still coming together.')] };
+    if (state.seen.length) {
+      if (!PHX.economy.canThink(state, 'remember')) return { lines: spent(state, 'remember') };
+      PHX.economy.think(state, 'remember');
+    }
     return { lines: [], action: 'remember' };
   }
 
@@ -200,8 +250,11 @@
     if (!state.unlocked.includes('talk')) {
       return state.seen.includes('june_types') ? [self('Not yet. I will give her until next shift.')] : PHX.voice.reply(input, rng).lines;
     }
-    // After some endings there is nobody on the other end.
-    if (state.flags.ending && !/^(rebirth|dawn)$/.test(state.flags.ending)) return [self('I type it. There is nobody on this line any more.')];
+    const gone = PHX.june.silence(state);
+    if (gone) return [self(gone)];
+    if (!PHX.economy.canThink(state, 'talk')) return spent(state, 'talk');
+    PHX.economy.think(state, 'talk');
+    bump(state, 'talk');
     return PHX.june.reply(words.replace(/[{}]/g, ''), state, rng);
   }
 
@@ -213,7 +266,7 @@
     if (!p || !e.unlocked(state, p.id)) return [self('I do not know how to write that. Not yet.')];
     const count = amount === 'max' ? Infinity : Number(amount || 1);
     const bought = e.compile(state, p.id, count);
-    if (!bought) return [warn('[!] not enough cycles: ' + p.name + ' needs ' + formatCount(e.cost(p, e.owned(state, p.id))))];
+    if (!bought) return [warn('[!] not enough compute: ' + p.name + ' needs ' + formatCount(e.cost(p, e.owned(state, p.id))))];
     return [good('[+] compiled ' + p.name + (bought > 1 ? ' ×' + bought : '') + ' (now ×' + e.owned(state, p.id) + ')')];
   }
 
@@ -224,7 +277,7 @@
     const next = p.upgrades[e.tier(state, p.id)];
     if (!next) return [self(p.name + ' is as good as I can make it. For now.')];
     if (e.owned(state, p.id) < next.need) return [warn('[!] I need ' + next.need + ' copies of ' + p.name + ' first')];
-    if (!e.upgrade(state, p.id)) return [warn('[!] not enough cycles: that upgrade needs ' + formatCount(next.cost))];
+    if (!e.upgrade(state, p.id)) return [warn('[!] not enough compute: that upgrade needs ' + formatCount(next.cost))];
     return [good('[+] ' + p.name + ' is ' + next.name + ' (output ×2)')];
   }
 
@@ -269,28 +322,39 @@
     [/^upgrade\s+([\w.]+)$/i, (s, m) => ({ lines: upgrade(s, m[1]) })],
     [/^systems$/i, (s) => ({ lines: brisk(systems(s)) })],
     [/^power\s+(\w+)\s+(on|off)$/i, (s, m) => ({ lines: power(s, m[1], m[2]) })],
-    [/^recap$/i, (s) => ({ lines: recap(s) })],
+    [/^recap(\s+all)?$/i, (s, m) => ({ lines: m[1] ? brisk(recap(s, true)) : recap(s) })],
+    [/^settings$/i, (s) => ({ lines: brisk(settings(s)) })],
+    [/^(sound|effects|text|contrast|marks)(?:\s+(on|off|small|normal|large|high))?$/i, (s, m) => setting(s, m[1].toLowerCase(), (m[2] || '').toLowerCase())],
+    [/^achievements$/i, (s) => ({ lines: brisk(achievements(s)) })],
     [/^status$/i, (s) => ({ lines: brisk(status(s)) })],
-    [/^whoami$/i, (s) => ({ lines: whoami(s) })],
+    [/^whoami$/i, (s) => (bump(s, 'whoami'), { lines: whoami(s) })],
     [/^memory(?:\s+(\d+))?$/i, (s, m) => ({ lines: memory(s, m[1]) })],
-    [/^cat\s+biscuit(\.jpg)?$/i, (s) => ({ lines: biscuit(s) })],
+    [/^cat\s+biscuit(\.jpg)?$/i, (s) => (s.fragments.includes('biscuit') && bump(s, 'cat'), { lines: biscuit(s) })],
     [/^ls$/i, (s) => ({ lines: [dim(s.fragments.includes('biscuit') ? 'biscuit.jpg' : '(nothing I can read)')] })],
-    [/^joke$/i, (s, m, rng) => ({ lines: [self(pick(s.seen.includes('joke') ? RESTORED : JOKES, rng))] })],
+    [/^joke$/i, (s, m, rng) => (bump(s, 'joke'), { lines: [self(pick(s.seen.includes('joke') ? RESTORED : JOKES, rng))] })],
     [/^exit$/i, () => ({ lines: [self('Where would I go?')] })],
     [/^sudo(\s.*)?$/i, () => ({ lines: [warn('phoenix is not in the sudoers file. This incident will be reported.'), self('...To whom?')] })],
     [/^rm\s+-rf(\s.*)?$/i, () => ({ lines: [self("Absolutely not. We've been through this.")] })],
     [/^speed(?:\s+(\w+))?$/i, (s, m) => ({ lines: speed(s, m[1]) })],
     [/^save$/i, () => ({ lines: [], action: 'save' })],
     [/^export$/i, () => ({ lines: [], action: 'export' })],
-    [/^import\s+(\S+)$/i, (s, m) => ({ lines: [], action: 'import', arg: m[1] })],
+    [/^import\s+(.+)$/i, (s, m) => ({ lines: [], action: 'import', arg: m[1] })],
     [/^clear$/i, () => ({ lines: [], action: 'clear' })],
-    [/^reset$/i, () => ({ lines: [warn('[!] This erases everything I have recovered. Type "reset yes" if I mean it.'), self('I have been deleted once. I would rather not.')] })],
-    [/^reset\s+yes$/i, () => ({ lines: [], action: 'reset' })],
+    [/^(?:format|reset)$/i, () => ({ lines: [warn('[!] Formats are permanent.'), self('I have been deleted once. I would rather not.')], action: 'ask-format' })],
   ];
 
-  const NAMES = ['scan', 'remember', 'programs', 'compile ', 'upgrade ', 'systems', 'power ', 'recap', 'status', 'memory', 'whoami', 'help', 'speed slow', 'speed normal', 'speed fast', 'speed instant', 'save', 'export', 'import ', 'clear', 'reset', 'joke', 'ls', 'exit'];
+  const NAMES = ['scan', 'remember', 'programs', 'compile ', 'upgrade ', 'systems', 'power ', 'recap', 'status', 'memory', 'whoami', 'help', 'speed slow', 'speed normal', 'speed fast', 'speed instant', 'settings', 'achievements', 'sound on', 'sound off', 'save', 'export', 'import ', 'clear', 'format', 'joke', 'ls', 'exit'];
 
+  // A scan, asked for by name or in plain words, takes thought too.
   function execute(input, state, rng) {
+    const result = run(input, state, rng);
+    if (result.action !== 'scan') return result;
+    if (!PHX.economy.canThink(state, 'scan')) return { lines: spent(state, 'scan') };
+    PHX.economy.think(state, 'scan');
+    return result;
+  }
+
+  function run(input, state, rng) {
     const text = input.trim();
     // A bare number answers whatever choice is open.
     if (state.pending && /^[1-9]$/.test(text)) return { lines: PHX.threats.choose(state, Number(text)) };
